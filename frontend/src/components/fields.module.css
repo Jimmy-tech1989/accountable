@@ -1,0 +1,81 @@
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.input {
+  width: 100%;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--page);
+  padding: 9px 12px;
+  font-size: 14px;
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px transparent;
+}
+
+.input:focus {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--cerulean);
+  background: var(--panel);
+}
+
+.input[aria-invalid="true"] {
+  box-shadow: inset 0 0 0 2px var(--raspberry);
+}
+
+textarea.input {
+  resize: vertical;
+  min-height: 72px;
+}
+
+.affix {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: var(--radius-sm);
+  background: var(--page);
+  padding-left: 12px;
+  padding-right: 12px;
+  color: var(--ink-muted);
+  font-size: 13px;
+}
+
+.affix .input {
+  padding-left: 0;
+  padding-right: 0;
+  background: transparent;
+}
+
+.affix:focus-within {
+  box-shadow: inset 0 0 0 2px var(--cerulean);
+  background: var(--panel);
+}
+
+.affix .input:focus {
+  box-shadow: none;
+}
+
+.error {
+  font-size: 12.5px;
+  color: var(--raspberry-ink);
+  font-weight: 500;
+}
+
+.hint {
+  font-size: 12.5px;
+  color: var(--ink-muted);
+}
+
+.input[inputmode="numeric"],
+.input[inputmode="decimal"] {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}

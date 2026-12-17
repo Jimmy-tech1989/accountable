@@ -1,0 +1,50 @@
+.list {
+  list-style: none;
+  padding: 0 0 0 22px;
+}
+
+.entry {
+  position: relative;
+  padding-bottom: 16px;
+  font-size: 14px;
+}
+
+.entry::before {
+  content: "";
+  position: absolute;
+  left: -22px;
+  top: 4px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--dot);
+}
+
+.entry:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: -17px;
+  top: 20px;
+  bottom: 0;
+  width: 2px;
+  background: var(--ink-faint);
+}
+
+.meta {
+  font-size: 13px;
+  color: var(--ink-muted);
+  margin-top: 2px;
+}
+
+.meta a {
+  color: var(--ink-muted);
+}
+
+.meta a:hover {
+  color: var(--cerulean-ink);
+}
+
+.empty {
+  color: var(--ink-muted);
+  padding: 12px 0;
+}

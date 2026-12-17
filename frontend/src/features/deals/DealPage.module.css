@@ -1,0 +1,22 @@
+.details {
+  margin-top: 10px;
+}
+
+.detail {
+  display: grid;
+  grid-template-columns: 140px 1fr;
+  gap: 12px;
+  padding: 10px 0;
+}
+
+.detail + .detail {
+  box-shadow: 0 -1px 0 var(--ink-faint);
+}
+
+.detail dt {
+  color: var(--ink-muted);
+}
+
+.detail dd {
+  margin: 0;
+}

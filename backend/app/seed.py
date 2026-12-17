@@ -1,0 +1,312 @@
+"""Sample data (R43), written relative to the day the seed runs (concern 9).
+
+`python -m app.seed` (or `npm run seed`) deletes all data and fills the database
+again. It drops and recreates the tables in one transaction.
+"""
+
+import random
+from datetime import date, datetime, time, timedelta
+
+from sqlalchemy import Engine
+
+from app.crm.deals import USUAL_PROBABILITY
+from app.crm.tables import STAGES, activities, contacts, deals, organizations
+from app.db import db_path, get_engine, metadata
+
+ORGANIZATIONS = [
+    ("Harbor Freightways", "Logistics", "harborfreightways.com", "Regional haulier, 140 trucks. Runs its own depots."),
+    ("Northgate Supply", "Wholesale", "northgatesupply.com", "Building supplies wholesaler with six branches."),
+    ("Brightmill Bakeries", "Food and drink", "brightmill.co", "Family bakery chain, 22 stores and growing."),
+    ("Larkspur Dental Group", "Healthcare", "larkspurdental.com", "Eight practices. Head office decides on IT."),
+    ("Oakridge Clinics", "Healthcare", "oakridgeclinics.org", "Private clinics, strong on telehealth."),
+    ("Kestrel Legal", "Legal services", "kestrellegal.com", "Mid-size law firm. Careful buyers, slow sign-off."),
+    ("Summit Plastics", "Manufacturing", "summitplastics.com", "Injection moulding, two plants."),
+    ("Tidewater Credit Union", "Financial services", "tidewatercu.org", "Member-owned, 30 branches."),
+    ("Fernhill Hotels", "Hospitality", "fernhillhotels.com", "Five boutique hotels."),
+    ("Copperline Engineering", "Manufacturing", "copperline.engineering", "Precision parts for aerospace."),
+    ("Bluewater Schools Trust", "Education", "bluewaterschools.org", "Seven schools, one central IT team."),
+    ("Pinecrest Realty", "Real estate", "pinecrestrealty.com", None),
+]
+
+# (name, job title, organization index or None, status)
+CONTACTS = [
+    ("Dana Whitfield", "Operations Director", 0, "customer"),
+    ("Tom Okafor", "IT Manager", 0, "qualified"),
+    ("Lena Brooks", "Fleet Manager", 0, "lead"),
+    ("Marcus Lee", "Procurement Lead", 1, "customer"),
+    ("Sofia Marin", "Branch Manager", 1, "lead"),
+    ("Ravi Patel", "Finance Director", 1, "qualified"),
+    ("Hannah Cole", "Head of Retail", 2, "customer"),
+    ("Owen Fraser", "Owner", 2, "customer"),
+    ("Mia Novak", "Store Systems Lead", 2, "qualified"),
+    ("Ana Ruiz", "Practice Manager", 3, "qualified"),
+    ("Daniel Kim", "Clinical Director", 3, "lead"),
+    ("Grace Muller", "Head of Digital", 4, "qualified"),
+    ("Samuel Adeyemi", "Medical Director", 4, "customer"),
+    ("Ellie Shaw", "Office Manager", 4, "lead"),
+    ("Priya Shah", "Managing Partner", 5, "qualified"),
+    ("Jonas Berg", "IT Lead", 5, "lead"),
+    ("Clara Jensen", "Operations Manager", 5, "customer"),
+    ("Victor Hale", "Plant Manager", 6, "customer"),
+    ("Nora Quinn", "Supply Chain Lead", 6, "qualified"),
+    ("Felix Wagner", "CFO", 6, "lead"),
+    ("Isabel Torres", "Head of Branches", 7, "customer"),
+    ("Ben Archer", "CIO", 7, "qualified"),
+    ("Lucy Park", "Compliance Officer", 7, "lead"),
+    ("Jack Moreau", "General Manager", 8, "lead"),
+    ("Amara Osei", "Revenue Manager", 8, "qualified"),
+    ("Peter Lindqvist", "Group Operations", 8, "customer"),
+    ("Chloe Bennett", "Engineering Director", 9, "qualified"),
+    ("Arjun Mehta", "Purchasing Manager", 9, "lead"),
+    ("Rosa Delgado", "Quality Manager", 9, "customer"),
+    ("Simon Grant", "Business Manager", 10, "qualified"),
+    ("Helen Ward", "Head of IT", 10, "lead"),
+    ("Yusuf Rahman", "Data Lead", 10, "lead"),
+    ("Kate Morgan", "Director", 11, "lead"),
+    ("Leo Fischer", "Office Manager", 11, "qualified"),
+    ("Zoe Carter", "Lettings Manager", 11, "lead"),
+    ("Ethan Doyle", "Consultant", None, "lead"),
+    ("Maya Lindgren", "Freelance Buyer", None, "qualified"),
+    ("Noah Ellis", "Independent Advisor", None, "lead"),
+    ("Iris Novak", "Founder", None, "lead"),
+    ("Paul Bianchi", "Facilities Manager", 3, "customer"),
+]
+
+# (name, organization index, contact index, stage, value in dollars, close date as a rule)
+# Close-date rules: ("ahead", days) from today, ("late", days) before today,
+# ("won", months ago, day of month) for Won and Lost.
+DEALS = [
+    ("Fleet telematics pilot", 0, 2, "new", 32_000, ("ahead", 65)),
+    ("Website rebuild", 3, 10, "new", 18_500, ("ahead", 45)),
+    ("POS rollout, 12 stores", 2, 8, "new", 54_000, ("ahead", 90)),
+    ("Annual support plan", 5, 15, "new", 12_000, ("late", 12)),
+    ("Warehouse scanners", 1, 4, "new", 27_500, ("ahead", 55)),
+    ("Staff training days", 4, 13, "new", 9_800, ("ahead", 36)),
+    ("Cloud backup migration", 5, 14, "qualified", 41_000, ("ahead", 44)),
+    ("Route planning licences", 0, 1, "qualified", 36_000, ("ahead", 58)),
+    ("Patient portal", 4, 11, "qualified", 68_000, ("late", 16)),
+    ("Loyalty app", 2, 6, "qualified", 29_500, ("ahead", 32)),
+    ("Energy monitoring", 6, 18, "qualified", 44_000, ("ahead", 75)),
+    ("ERP integration", 6, 17, "proposal", 96_000, ("ahead", 29)),
+    ("Inventory sync", 1, 3, "proposal", 58_000, ("ahead", 14)),
+    ("Practice management suite", 3, 9, "proposal", 47_500, ("late", 4)),
+    ("Data warehouse", 7, 21, "proposal", 72_000, ("ahead", 50)),
+    ("Guest wifi refresh", 8, 24, "proposal", 23_000, ("ahead", 21)),
+    ("Branch kiosks", 7, 20, "negotiation", 84_000, ("ahead", 6)),
+    ("Three-year service contract", 6, 19, "negotiation", 61_000, ("late", 19)),
+    ("Compliance reporting", 5, 16, "negotiation", 39_000, ("ahead", 17)),
+    ("Classroom devices", 10, 29, "negotiation", 52_000, ("ahead", 25)),
+    ("Store wifi upgrade", 2, 7, "won", 38_000, ("won", 0, 9)),
+    ("Telehealth add-on", 4, 12, "won", 26_000, ("won", 0, 3)),
+    ("Driver app", 0, 0, "won", 52_000, ("won", 1, 21)),
+    ("Records scanning", 7, 20, "won", 64_000, ("won", 2, 14)),
+    ("Tooling database", 9, 28, "won", 47_000, ("won", 3, 8)),
+    ("Check-in kiosks", 8, 25, "won", 33_500, ("won", 4, 19)),
+    ("Depot cameras", 1, 3, "won", 71_000, ("won", 5, 11)),
+    ("Matter management", 5, 16, "won", 58_000, ("won", 7, 23)),
+    ("Clinic scheduling", 3, 39, "won", 42_000, ("won", 9, 6)),
+    ("Shop-floor tablets", 6, 17, "won", 49_000, ("won", 11, 16)),
+    ("Records digitisation", 7, 22, "lost", 45_000, ("won", 1, 28)),
+    ("Kiosk hardware", 1, 5, "lost", 22_000, ("won", 2, 12)),
+    ("Booking engine", 8, 23, "lost", 37_000, ("won", 4, 7)),
+    ("Lettings portal", 11, 32, "lost", 19_500, ("won", 6, 18)),
+    ("Quality dashboards", 9, 27, "lost", 31_000, ("won", 8, 25)),
+    ("Payroll export", 9, 26, "won", 21_000, ("won", 10, 12)),
+    ("Menu boards", 2, 7, "won", 17_500, ("won", 6, 9)),
+    ("Visitor sign-in", 10, 29, "won", 14_000, ("won", 4, 26)),
+    ("Plant sensors", 6, 18, "won", 36_000, ("won", 2, 20)),
+    ("Branch printers", 7, 21, "won", 12_500, ("won", 1, 6)),
+]
+
+# How far a Lost deal got before it was lost.
+LOST_FROM = {"Records digitisation": "negotiation", "Kiosk hardware": "proposal", "Booking engine": "qualified",
+             "Lettings portal": "new", "Quality dashboards": "proposal"}
+
+# (type, contact index, deal index or None, description, days ago, follow-up rule)
+# Follow-up rules: None, ("overdue", days ago), ("upcoming", days ahead), ("done", days ago).
+ENTRIES = [
+    ("call", 0, 22, "Call about driver app rollout to second depot", 40, None),
+    ("call", 20, 16, "Wants 14 kiosks, not 12. Sending new figures.", 0, ("upcoming", 2)),
+    ("email", 7, 20, "Signed order form received", 5, None),
+    ("note", 11, 8, "IT lead is away until the 13th", 6, ("overdue", 3)),
+    ("call", 14, 6, "Asked for two ERP references", 7, ("overdue", 6)),
+    ("call", 20, 16, "Call about kiosk pricing", 12, ("overdue", 8)),
+    ("email", 9, 13, "Send revised proposal", 14, ("overdue", 5)),
+    ("call", 3, 12, "Check budget sign-off", 9, ("overdue", 4)),
+    ("email", 17, 11, "Email the ERP case study", 11, ("overdue", 2)),
+    ("note", 19, 17, "Legal reviewing the liability clause", 10, ("overdue", 1)),
+    ("call", 11, 8, "Confirm demo date", 3, ("upcoming", 1)),
+    ("email", 17, 11, "Book on-site visit", 2, ("upcoming", 0)),
+    ("call", 1, 7, "Agree backup scope", 4, ("upcoming", 3)),
+    ("email", 6, 9, "Send loyalty app wireframes", 1, ("upcoming", 5)),
+    ("call", 29, 19, "Walk through device pricing tiers", 2, ("upcoming", 6)),
+    ("note", 24, 15, "Prefers a phased install across the five hotels", 6, ("upcoming", 12)),
+    ("email", 21, 14, "Share data warehouse sizing", 8, ("upcoming", 20)),
+    ("call", 16, 18, "Quarterly check-in", 30, ("done", 20)),
+    ("email", 3, 26, "Sent depot camera invoice", 160, ("done", 150)),
+    ("call", 12, 21, "Kick-off for telehealth add-on", 12, ("done", 8)),
+    ("note", 25, 25, "Check-in kiosks live in all hotels", 100, ("done", 90)),
+    ("call", 28, 24, "Training plan agreed", 85, ("done", 80)),
+    ("call", 2, 0, "First call. Interested in a 10-truck pilot.", 9, None),
+    ("email", 10, 1, "Sent website rebuild overview", 8, None),
+    ("note", 8, 2, "POS rollout depends on new store openings", 6, None),
+    ("call", 15, 3, "Support plan renewal is overdue on their side", 20, None),
+    ("email", 4, 4, "Sent scanner spec sheet", 5, None),
+    ("note", 13, 5, "Needs training before the summer", 4, None),
+    ("call", 14, 6, "Discussed backup retention rules", 16, None),
+    ("email", 1, 7, "Sent route planning licence prices", 18, None),
+    ("call", 6, 9, "Loyalty app call with marketing", 12, None),
+    ("note", 18, 10, "Energy monitoring pilot on one line first", 15, None),
+    ("call", 17, 11, "ERP integration workshop", 22, None),
+    ("email", 3, 12, "Inventory sync proposal sent", 19, None),
+    ("call", 9, 13, "Walkthrough of practice suite", 25, None),
+    ("note", 21, 14, "Data warehouse needs board approval", 13, None),
+    ("call", 24, 15, "Site survey booked for wifi", 10, None),
+    ("email", 19, 17, "Sent contract draft", 26, None),
+    ("call", 16, 18, "Compliance reporting demo went well", 21, None),
+    ("note", 29, 19, "Budget comes from the trust, not the schools", 17, None),
+    ("note", 22, 30, "Went with an incumbent supplier", 35, None),
+    ("call", 5, 31, "Price too high for this year", 75, None),
+    ("email", 23, 32, "Booking engine paused, new owners", 125, None),
+    ("note", 30, None, "Met at the schools IT conference", 45, None),
+    ("call", 31, None, "Wants a data training session", 28, None),
+    ("email", 33, None, "Sent intro pack", 33, None),
+    ("note", 35, None, "Referral from Dana Whitfield", 50, None),
+    ("call", 36, None, "Buys for three small retailers", 24, None),
+    ("email", 38, None, "Asked for a price list", 3, None),
+    ("note", 26, None, "Expanding to a third site next year", 60, None),
+    ("call", 34, None, "Lettings team of six", 40, None),
+    ("note", 37, None, "Advises two of our customers", 70, None),
+]
+
+
+def _months_ago(on: date, months: int, day: int) -> date:
+    year, month = on.year, on.month - months
+    while month < 1:
+        year, month = year - 1, month + 12
+    result = date(year, month, min(day, 28))
+    return min(result, on)
+
+
+def _at(day: date, hour: int, minute: int = 0) -> datetime:
+    return datetime.combine(day, time(hour, minute))
+
+
+def _close_date(rule: tuple, on: date) -> date:
+    kind = rule[0]
+    if kind == "ahead":
+        return on + timedelta(days=rule[1])
+    if kind == "late":
+        return on - timedelta(days=rule[1])
+    return _months_ago(on, rule[1], rule[2])
+
+
+def _path(stage: str, name: str) -> list[str]:
+    """The stages a deal went through to reach its stage."""
+    order = ["new", "qualified", "proposal", "negotiation"]
+    if stage == "won":
+        # Small deals often skip straight from a proposal to Won.
+        dollars = next(d[4] for d in DEALS if d[0] == name)
+        return ["new", "proposal", "won"] if dollars < 30_000 else ["new", "proposal", "negotiation", "won"]
+    if stage == "lost":
+        return order[: order.index(LOST_FROM[name]) + 1] + ["lost"]
+    return order[: order.index(stage) + 1]
+
+
+def seed(engine: Engine, on: date | None = None, now: datetime | None = None) -> None:
+    on = on or date.today()
+    now = now or datetime.now().replace(microsecond=0)
+    rng = random.Random(7)
+
+    with engine.begin() as conn:
+        metadata.drop_all(conn)
+        metadata.create_all(conn)
+
+        org_ids = []
+        for name, industry, website, notes in ORGANIZATIONS:
+            org_ids.append(
+                conn.execute(
+                    organizations.insert().values(name=name, industry=industry, website=website, notes=notes)
+                ).inserted_primary_key[0]
+            )
+
+        contact_ids = []
+        for name, job_title, org, status in CONTACTS:
+            first, last = name.lower().split(" ", 1)
+            domain = ORGANIZATIONS[org][2] if org is not None else "mail.com"
+            contact_ids.append(
+                conn.execute(
+                    contacts.insert().values(
+                        name=name,
+                        job_title=job_title,
+                        organization_id=org_ids[org] if org is not None else None,
+                        status=status,
+                        email=f"{first}.{last.replace(' ', '')}@{domain}",
+                        phone=f"+1 555 {rng.randint(100, 999)} {rng.randint(1000, 9999)}",
+                    )
+                ).inserted_primary_key[0]
+            )
+
+        deal_ids = []
+        positions = {stage: 0 for stage in STAGES}
+        for name, org, contact, stage, dollars, rule in DEALS:
+            close = _close_date(rule, on)
+            deal_ids.append(
+                conn.execute(
+                    deals.insert().values(
+                        name=name,
+                        organization_id=org_ids[org],
+                        contact_id=contact_ids[contact],
+                        stage=stage,
+                        value_cents=dollars * 100,
+                        probability=USUAL_PROBABILITY[stage],
+                        close_date=close,
+                        position=positions[stage],
+                    )
+                ).inserted_primary_key[0]
+            )
+            positions[stage] += 1
+
+            # Stage-change entries that lead to the deal's stage, spread out before the
+            # close date for closed deals and before today for open ones.
+            path = _path(stage, name)
+            last_day = min(close, on) if stage in ("won", "lost") else on - timedelta(days=rng.randint(1, 20))
+            step = rng.randint(6, 12)
+            for i, (old, new) in enumerate(zip(path, path[1:])):
+                day = last_day - timedelta(days=step * (len(path) - 2 - i))
+                moment = min(_at(day, 9 + (i * 2) % 8, rng.choice([4, 18, 32, 42, 55])), now)
+                conn.execute(
+                    activities.insert().values(
+                        type="stage_change",
+                        deal_id=deal_ids[-1],
+                        description=f"Moved from {old.capitalize()} to {new.capitalize()}",
+                        occurred_at=moment,
+                    )
+                )
+
+        for kind, contact, deal, text, days_ago, follow in ENTRIES:
+            day = on - timedelta(days=days_ago)
+            moment = _at(day, 9 + rng.randint(0, 7), rng.choice([0, 10, 15, 20, 30, 42, 45, 50]))
+            if days_ago == 0:
+                moment = min(moment, now - timedelta(minutes=5))
+            follow_up, done = None, False
+            if follow:
+                rule, days = follow
+                follow_up = on - timedelta(days=days) if rule in ("overdue", "done") else on + timedelta(days=days)
+                done = rule == "done"
+            conn.execute(
+                activities.insert().values(
+                    type=kind,
+                    contact_id=contact_ids[contact],
+                    deal_id=deal_ids[deal] if deal is not None else None,
+                    description=text,
+                    occurred_at=moment,
+                    follow_up_date=follow_up,
+                    done=done,
+                )
+            )
+
+
+if __name__ == "__main__":
+    seed(get_engine())
+    print(f"Sample data loaded into {db_path()}. Refresh the browser if Accountable is open.")

@@ -1,0 +1,200 @@
+/* Brand tokens (brand skill, spec "Color tokens"). Every color, radius and shadow
+   in the app comes from here; module files use these variables only. */
+:root {
+  --page: #f0f4f5;
+  --panel: #ffffff;
+  --ink: #073b4c;
+  --ink-muted: #4c727e;
+  --ink-faint: rgba(7, 59, 76, 0.08);
+  --ink-line: rgba(7, 59, 76, 0.14);
+  --sea-mist: #cdd8db;
+  --white: #ffffff;
+
+  --sea-green: #06d6a0;
+  --marigold: #ffc145;
+  --coral: #f78c6b;
+  --cerulean: #118ab2;
+  --raspberry: #ef476f;
+
+  /* Darker shades for small text on white (at least 4.5:1). */
+  --sea-green-ink: #04735a;
+  --marigold-ink: #8a5a00;
+  --coral-ink: #a8492b;
+  --cerulean-ink: #0e7499;
+  --raspberry-ink: #c42350;
+  /* Lighter shades for text on Midnight. */
+  --raspberry-light: #ff8fa8;
+  --sea-green-light: #7debc9;
+  /* Sea Mist at lower strength, for chart ticks, grid and cursor on Midnight. */
+  --sea-mist-tick: rgba(205, 216, 219, 0.75);
+  --sea-mist-cursor: rgba(205, 216, 219, 0.35);
+  --sea-mist-grid: rgba(205, 216, 219, 0.12);
+
+  /* Tints for stage columns, tags and bars. */
+  --sea-green-tint: color-mix(in srgb, var(--sea-green) 16%, var(--page));
+  --marigold-tint: color-mix(in srgb, var(--marigold) 16%, var(--page));
+  --coral-tint: color-mix(in srgb, var(--coral) 16%, var(--page));
+  --cerulean-tint: color-mix(in srgb, var(--cerulean) 16%, var(--page));
+  --raspberry-tint: color-mix(in srgb, var(--raspberry) 16%, var(--page));
+  --ink-tint: color-mix(in srgb, var(--ink) 10%, var(--page));
+
+  --radius-sm: 8px;
+  --radius: 12px;
+  --radius-panel: 18px;
+  --radius-hero: 24px;
+  --shadow-card: 0 1px 2px rgba(7, 59, 76, 0.06);
+  --shadow-panel: 0 1px 3px rgba(7, 59, 76, 0.05), 0 8px 24px rgba(7, 59, 76, 0.04);
+  --shadow-hover: 0 2px 8px rgba(7, 59, 76, 0.12);
+  --shadow-lift: 0 14px 30px rgba(7, 59, 76, 0.25);
+  --shadow-dialog: 0 24px 60px rgba(7, 59, 76, 0.28);
+  --overlay: rgba(4, 35, 46, 0.45);
+
+  --font-sans: "Instrument Sans", system-ui, sans-serif;
+  --font-serif: "Instrument Serif", Georgia, serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--ink);
+  background: var(--page);
+  -webkit-font-smoothing: antialiased;
+  min-width: 1280px;
+}
+
+a {
+  color: var(--cerulean-ink);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--cerulean);
+  outline-offset: 2px;
+}
+
+/* Money, percentages, counts and dates line up in JetBrains Mono. */
+.num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.muted {
+  color: var(--ink-muted);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Buttons are shared by every part of the app. */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  border-radius: var(--radius);
+  padding: 10px 16px;
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+  background: var(--sea-green);
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.btn:hover {
+  filter: brightness(0.96);
+}
+
+.btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.btn-quiet {
+  background: var(--page);
+  color: var(--ink);
+}
+
+.btn-danger {
+  background: var(--raspberry);
+  color: var(--white);
+}
+
+.btn-small {
+  padding: 6px 12px;
+  font-size: 13px;
+  border-radius: var(--radius-sm);
+}
+
+.icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink-muted);
+  cursor: pointer;
+}
+
+.icon-btn:hover {
+  background: var(--page);
+  color: var(--ink);
+}
+
+.icon-btn.danger:hover {
+  background: var(--raspberry-tint);
+  color: var(--raspberry-ink);
+}
+
+.panel {
+  background: var(--panel);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-panel);
+  padding: 22px 24px;
+}
+
+.panel-title {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.panel-sub {
+  font-size: 13px;
+  color: var(--ink-muted);
+  margin-top: 2px;
+}

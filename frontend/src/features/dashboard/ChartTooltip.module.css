@@ -1,0 +1,15 @@
+.box {
+  background: var(--panel);
+  color: var(--ink);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-dialog);
+  padding: 8px 12px;
+  font-size: 13px;
+  font-family: var(--font-mono);
+}
+
+.title {
+  font-family: var(--font-sans);
+  font-weight: 600;
+  margin-bottom: 2px;
+}

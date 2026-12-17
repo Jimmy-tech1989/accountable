@@ -1,0 +1,65 @@
+.slot {
+  cursor: grab;
+  border-radius: var(--radius);
+  touch-action: none;
+}
+
+.slot:focus-visible {
+  outline: 2px solid var(--cerulean);
+  outline-offset: 2px;
+}
+
+.placeholder {
+  opacity: 0.35;
+  border-radius: var(--radius);
+}
+
+.card {
+  background: var(--panel);
+  border-radius: var(--radius);
+  padding: 12px 13px;
+  box-shadow: var(--shadow-card);
+}
+
+.slot:hover .card {
+  box-shadow: var(--shadow-hover);
+}
+
+.lifted {
+  transform: rotate(-1.5deg);
+  box-shadow: var(--shadow-lift);
+  cursor: grabbing;
+}
+
+.name {
+  display: block;
+  font-weight: 600;
+  font-size: 14px;
+  line-height: 1.3;
+  color: var(--ink);
+}
+
+.org {
+  font-size: 12.5px;
+  color: var(--ink-muted);
+  margin-top: 2px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.value {
+  font-weight: 600;
+  font-size: 13.5px;
+}
+
+.meta {
+  margin-top: 8px;
+  font-size: 12.5px;
+  color: var(--ink-muted);
+}

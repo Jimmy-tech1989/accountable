@@ -1,0 +1,67 @@
+.list {
+  list-style: none;
+  padding: 0;
+  max-height: 520px;
+  overflow-y: auto;
+}
+
+.item {
+  display: grid;
+  grid-template-columns: 56px 1fr 24px;
+  gap: 14px;
+  align-items: center;
+  padding: 10px 2px;
+}
+
+.item + .item {
+  box-shadow: 0 -1px 0 var(--ink-faint);
+}
+
+.day {
+  border-radius: var(--radius);
+  background: var(--page);
+  text-align: center;
+  padding: 6px 0;
+  line-height: 1.1;
+}
+
+.day b {
+  display: block;
+  font-size: 18px;
+}
+
+.day span {
+  font-size: 11px;
+}
+
+.over {
+  background: var(--raspberry);
+  color: var(--white);
+}
+
+.body {
+  min-width: 0;
+}
+
+.text {
+  font-size: 14px;
+}
+
+.links {
+  font-size: 13px;
+  color: var(--ink-muted);
+  margin-top: 2px;
+}
+
+.links a {
+  color: var(--ink-muted);
+}
+
+.links a:hover {
+  color: var(--cerulean-ink);
+}
+
+.empty {
+  color: var(--ink-muted);
+  padding: 12px 0;
+}

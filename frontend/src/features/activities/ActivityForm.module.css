@@ -1,0 +1,14 @@
+.when {
+  display: grid;
+  grid-template-columns: 1fr 110px;
+  gap: 10px;
+}
+
+.done {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  align-self: end;
+  padding-bottom: 28px;
+  font-weight: 500;
+}

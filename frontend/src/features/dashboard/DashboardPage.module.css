@@ -1,0 +1,95 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.hero {
+  background: var(--ink);
+  color: var(--sea-mist);
+  border-radius: var(--radius-hero);
+  padding: 30px 34px 22px;
+  display: grid;
+  grid-template-columns: 340px 1fr;
+  gap: 36px;
+}
+
+.greet {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: 36px;
+  color: var(--white);
+  line-height: 1.1;
+}
+
+.tagline {
+  font-size: 14px;
+  margin-top: 6px;
+}
+
+.figures {
+  margin-top: 30px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 22px 18px;
+}
+
+.figureLabel {
+  font-size: 13px;
+}
+
+.figureValue {
+  font-size: 23px;
+  font-weight: 600;
+  color: var(--white);
+  margin-top: 4px;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+.currency {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--sea-mist);
+  letter-spacing: 0;
+}
+
+.alert .figureValue {
+  color: var(--raspberry-light);
+}
+
+.chart {
+  min-width: 0;
+}
+
+.heroTitle {
+  color: var(--white);
+  font-size: 16px;
+  font-weight: 600;
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.heroTitle span {
+  font-weight: 400;
+  font-size: 13px;
+  color: var(--sea-mist);
+}
+
+.row3 {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr 1fr;
+  gap: 18px;
+}
+
+.row2 {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: 18px;
+  align-items: start;
+}
+
+.sub {
+  margin-bottom: 16px;
+}
