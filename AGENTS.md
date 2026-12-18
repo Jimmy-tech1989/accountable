@@ -14,6 +14,8 @@ Only read the folder of the change you're working on, the one named after the cu
 
 Update `docs/STATUS.md` when you finish a piece of work
 
+At Deploy, after the review fixes and before the merge, follow `docs/IMPROVE.md`
+
 ## Checks
 
 Run `npm run check` before you say a piece of work is done. It runs all of these, even when one fails, and exits non-zero if any fails. Fix failures until it passes.

@@ -37,6 +37,7 @@ The data lives in `data/accountable.db`, which git ignores. On first start, when
 - Checks (2026-12-18): `npm run check`, `npm run check:quick` and `npm run format`, with what they found fixed and no rule turned off. Frontend unit test coverage went from 27% to 93% of statements (84% of branches); the backend's is 97%. Two things work slightly differently: a form that's open no longer resets if its record is refreshed behind it, and a pipeline card's link covers the whole card, so Cmd-click works anywhere on it.
 - Hooks (2026-12-18): a lefthook pre-commit hook (`lefthook.yml`) formats the staged files, then runs lint, types and gitleaks. Two Claude Code hooks in `.claude/hooks/`, set in `.claude/settings.json`: one runs `npm run check:quick` at the end of a turn and sends a failure back once, the other blocks edits to the env file and any shell command that names it.
 - CI (2026-12-18): `.github/workflows/ci.yml` runs on every push to any branch. It scans git's history with gitleaks first, then runs `npm run check` on Linux with the runner's Google Chrome. If it fails, it uploads the Playwright HTML report, which is only written when `CI` is set. Not yet run on GitHub.
+- Improving the harness (2026-12-18): `docs/IMPROVE.md` has the steps to follow at Deploy, after the review fixes and before the merge. `AGENTS.md` points to it.
 
 ### Changes from the MVP's plan and original spec
 
