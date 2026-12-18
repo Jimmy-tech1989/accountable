@@ -1,14 +1,15 @@
 import type { ReactNode } from "react";
-import { Building2, CircleDollarSign, Kanban, LayoutDashboard, Users } from "lucide-react";
+import { CircleDollarSign, LayoutDashboard, Users } from "lucide-react";
 import { NavLink, Outlet } from "react-router";
+import { OrgsIcon, PipelineIcon } from "./RailIcons";
 import styles from "./Layout.module.css";
 
 const SECTIONS = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard, end: true },
-  { to: "/pipeline", label: "Pipeline", icon: Kanban, end: false },
+  { to: "/pipeline", label: "Pipeline", icon: PipelineIcon, end: false },
   { to: "/deals", label: "Deals", icon: CircleDollarSign, end: false },
   { to: "/contacts", label: "Contacts", icon: Users, end: false },
-  { to: "/organizations", label: "Orgs", icon: Building2, end: false },
+  { to: "/organizations", label: "Orgs", icon: OrgsIcon, end: false },
 ];
 
 /** The icon rail and the page area every section shares. */

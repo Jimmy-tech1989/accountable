@@ -79,7 +79,7 @@ export function DashboardPage() {
       </div>
 
       <div className={styles.row2}>
-        <section className="panel" aria-labelledby="fu-title">
+        <section className={`panel ${styles.followUps}`} aria-labelledby="fu-title">
           <h2 id="fu-title" className="panel-title">Follow-ups</h2>
           <p className={`panel-sub ${styles.sub}`}>
             {overdue} overdue, {upcoming} coming up

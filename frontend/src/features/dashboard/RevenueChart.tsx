@@ -1,5 +1,5 @@
-import { Area, AreaChart, CartesianGrid, LabelList, Tooltip, XAxis, YAxis } from "recharts";
-import { moneyShort, moneyUsd, monthLong, monthShort } from "../../lib/format";
+import { Area, AreaChart, CartesianGrid, Tooltip, XAxis, YAxis } from "recharts";
+import { money, moneyShort, moneyUsd, monthLong, monthShort } from "../../lib/format";
 import { TooltipBox } from "./ChartTooltip";
 import type { Month } from "./queries";
 
@@ -12,7 +12,7 @@ export function RevenueChart({ months }: { months: Month[] }) {
     label: monthShort(m.month),
     dollars: m.won_cents / 100,
     // Only the current month is labelled on the chart; the rest are in the tooltip.
-    current: i === months.length - 1 ? `${monthShort(m.month)} ${moneyShort(m.won_cents)}` : undefined,
+    current: i === months.length - 1 ? `${monthShort(m.month)} ${money(m.won_cents)}` : undefined,
   }));
   return (
     <AreaChart
@@ -55,16 +55,21 @@ export function RevenueChart({ months }: { months: Month[] }) {
         fill="var(--sea-green)"
         fillOpacity={0.14}
         isAnimationActive={false}
-        dot={false}
+        // The mockup marks the current month with a dot, its amount below and to the left.
+        dot={(p: { cx?: number; cy?: number; index?: number }) =>
+          p.index === data.length - 1 && p.cx != null && p.cy != null ? (
+            <g key="current">
+              <circle cx={p.cx} cy={p.cy} r={6} fill="var(--sea-green)" stroke="var(--ink)" strokeWidth={3} />
+              <text x={p.cx - 10} y={p.cy + 26} textAnchor="end" style={{ fill: "var(--white)", fontFamily: "var(--font-mono)", fontSize: 12 }}>
+                {data[p.index].current}
+              </text>
+            </g>
+          ) : (
+            <g key={`d${p.index}`} />
+          )
+        }
         activeDot={{ r: 6, fill: "var(--sea-green)", stroke: "var(--ink)", strokeWidth: 3 }}
-      >
-        <LabelList
-          dataKey="current"
-          position="top"
-          offset={14}
-          style={{ fill: "var(--white)", fontFamily: "var(--font-mono)", fontSize: 12 }}
-        />
-      </Area>
+      />
     </AreaChart>
   );
 }

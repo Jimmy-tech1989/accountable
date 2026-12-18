@@ -16,6 +16,7 @@ export function Column({ stage, deals, totals, onAdd, onOpen }: Props) {
   const name = STAGE_NAMES[stage];
   return (
     <section
+      ref={setNodeRef}
       className={styles.column}
       style={{ background: STAGE_COLORS[stage].tint }}
       aria-label={`${name} column`}
@@ -28,12 +29,12 @@ export function Column({ stage, deals, totals, onAdd, onOpen }: Props) {
         <div className={`num ${styles.value}`} data-testid="column-value">
           {money(totals.valueCents)}
         </div>
-        <div className={`num ${styles.expected}`} data-testid="column-expected">
-          expected {moneyRounded(totals.expectedCents)}
+        <div className={styles.expected} data-testid="column-expected">
+          expected <span className="num">{moneyRounded(totals.expectedCents)}</span>
         </div>
       </header>
       <SortableContext id={stage} items={deals.map((d) => d.id)} strategy={verticalListSortingStrategy}>
-        <div ref={setNodeRef} className={styles.cards}>
+        <div className={styles.cards}>
           {deals.map((deal) => (
             <Card key={deal.id} deal={deal} onOpen={onOpen} />
           ))}

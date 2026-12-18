@@ -11,7 +11,7 @@ You need Node.js 24 or later, uv and, for the end-to-end tests, Google Chrome.
 | `npm install` | Once, after cloning. uv installs Python and the backend's packages by itself on first run |
 | `npm run dev` | Starts the backend (port 8000) and the frontend. Open http://localhost:5173 |
 | `npm run seed` | Deletes all data and loads fresh sample data. Works with the app stopped; if it's running, refresh the browser after |
-| `npm test` | Runs pytest, then Vitest, then Playwright, and fails if any test fails. Needs nothing running |
+| `npm test` | Runs pytest, then Vitest, then Playwright. All three run even if one fails, and it fails if any test fails. Needs nothing running |
 
 The data lives in `data/accountable.db`, which git ignores. On first start, when the file doesn't exist, the backend creates it with the sample data. The tests use `data/e2e.db` and ports 8100 and 5273, so they never touch your data and can run beside `npm run dev`.
 
@@ -28,6 +28,8 @@ The data lives in `data/accountable.db`, which git ignores. On first start, when
 - Phase 5 (2026-12-17): the pipeline board with dnd-kit: drag across and within columns, keyboard dragging, totals that change before the save finishes, rollback with a message when the save fails, Add deal in each column.
 - Phase 6 (2026-12-17): the dashboard: Midnight hero with the date, six figures and the revenue line chart; deals-won bars; pipeline by stage; funnel; follow-ups with Done; recent activity.
 - Phase 7 (2026-12-17): `npm test` passes from a fresh copy with nothing running: 108 pytest, 48 Vitest and 29 Playwright tests. Every end-to-end test fails on any console error or warning, any failed request, and any request to another host. `npm run dev` from the fresh copy created and seeded its database. Checked by eye in Chrome against mockup C: dashboard, pipeline, the three tables, the record pages and the forms, with a clean console.
+- `npm test` (2026-12-17): runs all three suites even when an earlier one fails, then fails if any did; checked by adding a failing test to each suite. Added to `AGENTS.md`.
+- Mockup check (2026-12-17): compared the dashboard and pipeline with mockup C in Playwright at 1440 wide. Fixed: the Pipeline and Orgs rail icons now use the mockup's drawings; the revenue chart marks the current month with a dot and its full amount below it (the label was cut off at the right edge); the follow-ups list fills its panel, as tall as Recent activity, and scrolls; each pipeline column's Add deal button sits right under its last card, and the whole column takes drops; "expected" in column headers is in the body font with only the figure in mono. Left as is: headline figures keep "USD" after the amount (R46).
 
 ### Changes from the plan and spec
 
