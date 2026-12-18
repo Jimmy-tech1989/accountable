@@ -1,6 +1,6 @@
 # Plan: the Accountable MVP
 
-This plan builds what `docs/spec.md` describes, for the intent in `docs/intent.md`. Requirement numbers (R1 to R48) and concern numbers refer to the spec. No code has been written yet.
+This plan builds what `docs/spec.md` describes, for the intent in `docs/changes/mvp/intent.md`. Requirement numbers (R1 to R48) and concern numbers refer to the spec. No code has been written yet.
 
 ## Files that change
 
@@ -81,7 +81,7 @@ Styling uses CSS Modules, which come with Vite. Each component that needs styles
 | File | Change |
 | --- | --- |
 | `docs/STATUS.md` | How to run, test and reseed (R1); what's done, updated at the end of each phase |
-| `docs/plan.md` | This file |
+| `docs/changes/mvp/plan.md` | This file |
 
 ## Order of work
 

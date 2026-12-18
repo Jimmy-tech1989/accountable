@@ -1,6 +1,6 @@
 # Status
 
-The MVP in `docs/plan.md` is built: all seven phases. What's left is the Linux and Windows check (see Next).
+The MVP in `docs/changes/mvp/plan.md` is built: all seven phases. What's left is the Linux and Windows check (see Next).
 
 ## How to run it
 
@@ -17,10 +17,10 @@ The data lives in `data/accountable.db`, which git ignores. On first start, when
 
 ## Done
 
-- `docs/intent.md` refined with the user's answers (2026-12-14): what happens to linked records on delete, the usual probability for each stage, required fields, close date set when a deal is won or lost, the dashboard charts covering the last 12 months, activities linked to a contact, a deal or both, and a combined timeline on the organization page.
+- `docs/changes/mvp/intent.md` refined with the user's answers (2026-12-14): what happens to linked records on delete, the usual probability for each stage, required fields, close date set when a deal is won or lost, the dashboard charts covering the last 12 months, activities linked to a contact, a deal or both, and a combined timeline on the organization page.
 - `docs/spec.md` written (2026-12-14): 12 concerns with proposed answers, requirements R1 to R48, and the design.
 - Three mockups in `docs/mockups/` (2026-12-14); mockup C "Midnight hero" chosen by the user and recorded in the spec.
-- `docs/plan.md` written (2026-12-17): files that change, seven phases, risks, and proof.
+- `docs/changes/mvp/plan.md` written (2026-12-17): files that change, seven phases, risks, and proof.
 - Phase 1 (2026-12-17): root `package.json` with npm workspaces and the `dev`, `seed` and `test` scripts, `pyproject.toml` with uv, the Vite React app, Playwright config.
 - Phase 2 (2026-12-17): the backend in `backend/app/`: tables with checks and cascades, validation with plain-word errors, routes for organizations, contacts, deals (stage rules, board moves), activities and the dashboard, sample data, seeding on first start.
 - Phase 3 (2026-12-17): brand tokens in `frontend/src/styles.css`, fonts from `@fontsource`, the icon-rail layout, `lib/format.ts`, `lib/stages.ts`, `api.ts`, and the shared table, form dialog, delete dialog, tags and fields.
@@ -30,8 +30,9 @@ The data lives in `data/accountable.db`, which git ignores. On first start, when
 - Phase 7 (2026-12-17): `npm test` passes from a fresh copy with nothing running: 108 pytest, 48 Vitest and 29 Playwright tests. Every end-to-end test fails on any console error or warning, any failed request, and any request to another host. `npm run dev` from the fresh copy created and seeded its database. Checked by eye in Chrome against mockup C: dashboard, pipeline, the three tables, the record pages and the forms, with a clean console.
 - `npm test` (2026-12-17): runs all three suites even when an earlier one fails, then fails if any did; checked by adding a failing test to each suite. Added to `AGENTS.md`.
 - Mockup check (2026-12-17): compared the dashboard and pipeline with mockup C in Playwright at 1440 wide. Fixed: the Pipeline and Orgs rail icons now use the mockup's drawings; the revenue chart marks the current month with a dot and its full amount below it (the label was cut off at the right edge); the follow-ups list fills its panel, as tall as Recent activity, and scrolls; each pipeline column's Add deal button sits right under its last card, and the whole column takes drops; "expected" in column headers is in the body font with only the figure in mono. Left as is: headline figures keep "USD" after the amount (R46).
+- Docs reorganized (2026-12-18): the MVP's intent and plan moved to `docs/changes/mvp/`, and `docs/spec.md` rewritten to describe the whole product as built, with the changes below and the review fixes brought in. Each later change gets its own folder in `docs/changes/`. No code changed.
 
-### Changes from the plan and spec
+### Changes from the MVP's plan and original spec
 
 - The backend test client uses `httpx2`, as Starlette now asks, instead of `httpx`.
 - The board component is `features/pipeline/PipelineBoard.tsx`, not `Board.tsx`: Mac and Windows file systems ignore case, so `Board.tsx` clashes with `board.ts`.
@@ -96,4 +97,4 @@ Found by a fourth review of the branch, uncommitted changes included, with `docs
 ## Next
 
 - Check `npm install`, `npm run dev` and `npm run seed` on Linux and Windows. This was only run on a Mac.
-- Use it by hand as a salesperson for a while, the way success criterion 8 asks; the automated tests and a check by eye are done, a longer session by a person isn't.
+- Use it by hand as a salesperson for a while, the way success criterion 8 in the MVP's intent asks; the automated tests and a check by eye are done, a longer session by a person isn't.
