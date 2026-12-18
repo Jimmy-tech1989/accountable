@@ -1,0 +1,35 @@
+# Runs on every commit. npm install sets it up. `npm run check` and the coding agent's hook run the tests.
+glob_matcher: doublestar
+
+pre-commit:
+  # Stop before the checks if formatting fails
+  piped: true
+  jobs:
+    - name: format
+      group:
+        parallel: true
+        jobs:
+          - name: prettier
+            glob: "**/*.{js,mjs,cjs,ts,tsx,css,html,json,yml,yaml}"
+            run: npx prettier --write --ignore-unknown {staged_files}
+            stage_fixed: true
+          - name: ruff-format
+            glob: "backend/**/*.py"
+            run: uv run ruff format {staged_files}
+            stage_fixed: true
+
+    - name: checks
+      group:
+        parallel: true
+        jobs:
+          - name: eslint
+            run: npm run --silent check:static:eslint
+          - name: ruff
+            run: npm run --silent check:static:ruff
+          - name: tsc
+            run: npm run --silent check:static:tsc
+          - name: ty
+            run: npm run --silent check:static:ty
+          - name: gitleaks
+            run: gitleaks git --staged --no-banner --redact --verbose .
+            fail_text: "gitleaks found a secret in the staged files, or it isn't installed: brew install gitleaks, or winget install -e --id Gitleaks.Gitleaks"

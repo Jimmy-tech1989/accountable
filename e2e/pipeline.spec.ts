@@ -8,6 +8,12 @@ type Deal = { id: number; name: string; stage: string; value_cents: number; prob
 const column = (page: Page, stage: string) => page.getByTestId(`column-${stage}`);
 const card = (page: Page, name: string) => page.locator(`[data-testid="deal-card"][data-deal="${name}"]`);
 
+// Reading the order before the cards load would find none.
+async function openPipeline(page: Page) {
+  await page.goto("/pipeline");
+  await expect(page.getByTestId("deal-card").first()).toBeVisible();
+}
+
 async function order(page: Page, stage: string): Promise<string[]> {
   return column(page, stage)
     .getByTestId("deal-card")
@@ -58,7 +64,7 @@ test("drag a card to another column: stage, probability and totals change at onc
 });
 
 test("drag within a column, higher and lower, and the order stays after a refresh", async ({ page }) => {
-  await page.goto("/pipeline");
+  await openPipeline(page);
   const before = await order(page, "proposal");
   expect(before.length).toBeGreaterThanOrEqual(4);
 
@@ -77,7 +83,7 @@ test("drag within a column, higher and lower, and the order stays after a refres
 });
 
 test("drag with the keyboard (R34)", async ({ page }) => {
-  await page.goto("/pipeline");
+  await openPipeline(page);
   const before = await order(page, "negotiation");
   const last = before[before.length - 1];
   await card(page, last).locator("..").focus();
@@ -116,7 +122,7 @@ test("late cards show Late", async ({ page }) => {
 test("a failed save puts the card back and says so", async ({ page, allow }) => {
   allow.push(/status of 500/, /HTTP 500/);
   await page.route("**/api/deals/*/move", (route) => route.fulfill({ status: 500, body: "{}" }));
-  await page.goto("/pipeline");
+  await openPipeline(page);
   const before = await order(page, "new");
   await drag(page, card(page, before[0]), column(page, "negotiation"));
   await expect(page.getByText("Couldn't move the deal, so it's back where it was.")).toBeVisible();
@@ -126,7 +132,7 @@ test("a failed save puts the card back and says so", async ({ page, allow }) => 
 
 test("a card dropped below the last card or over the header goes to that end (R31)", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1400 });
-  await page.goto("/pipeline");
+  await openPipeline(page);
   const before = await order(page, "qualified");
   await drag(page, card(page, before[0]), page.getByRole("button", { name: "Add deal to Qualified" }));
   const atEnd = [...before.slice(1), before[0]];
@@ -148,7 +154,7 @@ test("a card can be dropped into an empty column", async ({ page }) => {
   for (const d of (await apiGet<Deal[]>(page, "/deals")).filter((d) => d.stage === "negotiation")) {
     await page.request.delete(`${API}/deals/${d.id}`);
   }
-  await page.goto("/pipeline");
+  await openPipeline(page);
   const [first] = await order(page, "new");
   await drag(page, card(page, first), column(page, "negotiation").getByText("No deals at this stage"));
   await expect.poll(() => order(page, "negotiation")).toEqual([first]);
@@ -171,7 +177,7 @@ for (const firstFails of [false, true]) {
       if (first) await page.waitForTimeout(2500);
       await route.fulfill({ response });
     });
-    await page.goto("/pipeline");
+    await openPipeline(page);
     const before = await order(page, "new");
     await drag(page, card(page, before[0]), page.getByRole("button", { name: "Add deal to Qualified" }));
     await drag(page, card(page, before[1]), page.getByRole("button", { name: "Add deal to Proposal" }));
