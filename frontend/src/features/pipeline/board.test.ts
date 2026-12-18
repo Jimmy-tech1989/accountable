@@ -42,7 +42,12 @@ test("moving a card across columns gives the right order and renumbers", () => {
   const columns = toColumns(moved);
   expect(columns.new).toEqual([1, 3]);
   expect(columns.proposal).toEqual([4, 2, 5]);
-  expect(moved.filter((d) => d.stage === "proposal").map((d) => d.position).sort()).toEqual([0, 1, 2]);
+  expect(
+    moved
+      .filter((d) => d.stage === "proposal")
+      .map((d) => d.position)
+      .sort(),
+  ).toEqual([0, 1, 2]);
   expect(toColumns(moveCard(deals, 1, "negotiation", 0, today)).negotiation).toEqual([1]);
 });
 
@@ -58,16 +63,32 @@ test("a card that changes stage takes the new stage's probability, and Won sets 
 });
 
 test("column totals and expected revenue, before and after a move (R32)", () => {
-  expect(columnTotals(deals, "new")).toEqual({ count: 3, valueCents: 6000_00, expectedCents: 100_00 + 200_00 + 450_00 });
+  expect(columnTotals(deals, "new")).toEqual({
+    count: 3,
+    valueCents: 6000_00,
+    expectedCents: 100_00 + 200_00 + 450_00,
+  });
   const moved = moveCard(deals, 3, "proposal", 0, today);
   expect(columnTotals(moved, "new")).toEqual({ count: 2, valueCents: 3000_00, expectedCents: 300_00 });
-  expect(columnTotals(moved, "proposal")).toEqual({ count: 3, valueCents: 12000_00, expectedCents: 1200_00 + 1600_00 + 2000_00 });
+  expect(columnTotals(moved, "proposal")).toEqual({
+    count: 3,
+    valueCents: 12000_00,
+    expectedCents: 1200_00 + 1600_00 + 2000_00,
+  });
 });
 
 test("the board's open totals leave out Won and Lost", () => {
-  expect(openTotals(deals)).toEqual({ count: 5, valueCents: 15000_00, expectedCents: 100_00 + 200_00 + 450_00 + 1600_00 + 2000_00 });
+  expect(openTotals(deals)).toEqual({
+    count: 5,
+    valueCents: 15000_00,
+    expectedCents: 100_00 + 200_00 + 450_00 + 1600_00 + 2000_00,
+  });
   const won = moveCard(deals, 5, "won", 0, today);
-  expect(openTotals(won)).toEqual({ count: 4, valueCents: 10000_00, expectedCents: 100_00 + 200_00 + 450_00 + 1600_00 });
+  expect(openTotals(won)).toEqual({
+    count: 4,
+    valueCents: 10000_00,
+    expectedCents: 100_00 + 200_00 + 450_00 + 1600_00,
+  });
   const reopened = moveCard(deals, 7, "new", 0, today);
   expect(openTotals(reopened).valueCents).toBe(23000_00);
 });

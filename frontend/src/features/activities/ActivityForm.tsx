@@ -1,10 +1,17 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { useForm } from "react-hook-form";
+import { useMemo, useState } from "react";
+import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 import { withDateCheck } from "../../components/dateCheck";
-import { applyServerErrors, DateField, SelectField, TextAreaField, TextField, type OptionGroup } from "../../components/fields";
+import {
+  applyServerErrors,
+  DateField,
+  SelectField,
+  TextAreaField,
+  TextField,
+  type OptionGroup,
+} from "../../components/fields";
 import { FormDialog } from "../../components/FormDialog";
 import { isoDate } from "../../lib/format";
 import type { Activity, Contact, Deal } from "../../types";
@@ -90,7 +97,11 @@ export function toActivityBody(values: ActivityValues, stamp = ""): ActivityBody
 const option = (r: { id: number; name: string }) => ({ value: String(r.id), label: r.name });
 
 /** From a contact, its deals come first; from a deal, its organization's contacts come first. */
-export function pickerGroups(contacts: Contact[], deals: Deal[], preset: { contactId?: number | null; dealId?: number | null }) {
+export function pickerGroups(
+  contacts: Contact[],
+  deals: Deal[],
+  preset: { contactId?: number | null; dealId?: number | null },
+) {
   const contact = contacts.find((c) => c.id === preset.contactId);
   const deal = deals.find((d) => d.id === preset.dealId);
 
@@ -108,7 +119,10 @@ export function pickerGroups(contacts: Contact[], deals: Deal[], preset: { conta
     const atOrg = contacts.filter((c) => c.organization_id === deal.organization_id);
     contactGroups = [
       { label: `At ${deal.organization_name}`, options: atOrg.map(option) },
-      { label: "Other contacts", options: contacts.filter((c) => c.organization_id !== deal.organization_id).map(option) },
+      {
+        label: "Other contacts",
+        options: contacts.filter((c) => c.organization_id !== deal.organization_id).map(option),
+      },
     ];
   }
   return { contactGroups, dealGroups };
@@ -121,36 +135,36 @@ type Props = {
   activity?: Activity | null;
 };
 
-export function ActivityForm({ open, onOpenChange, preset = {}, activity }: Props) {
+/** Mounted only while it's open, so it starts afresh each time. */
+export function ActivityForm({ open, ...props }: Props) {
+  return open ? <ActivityFormDialog {...props} /> : null;
+}
+
+function ActivityFormDialog({ onOpenChange, preset: { contactId, dealId } = {}, activity }: Omit<Props, "open">) {
   const save = useSaveActivity();
   const contacts = useContacts();
   const deals = useDeals();
+  const [openedAt] = useState(() => new Date());
   const [formError, setFormError] = useState<string | null>(null);
   const form = useForm<ActivityValues>({
     resolver: withDateCheck(zodResolver(activitySchema)),
-    defaultValues: activityDefaults(preset, new Date(), activity),
+    defaultValues: activityDefaults({ contactId, dealId }, openedAt, activity),
   });
-  const { register, handleSubmit, reset, setError, formState, watch } = form;
+  const { register, control, handleSubmit, setError, setFocus, formState } = form;
   const errors = formState.errors;
-  const stamp = useRef("");
-
-  useEffect(() => {
-    if (open) {
-      const now = new Date();
-      stamp.current = startStamp(now, activity);
-      reset(activityDefaults(preset, now, activity));
-      setFormError(null);
-    }
-  }, [open, activity, preset.contactId, preset.dealId, reset]);
+  const [pickedContact, pickedDeal, followUpDate] = useWatch({
+    control,
+    name: ["contact_id", "deal_id", "follow_up_date"],
+  });
 
   const { contactGroups, dealGroups } = useMemo(
-    () => pickerGroups(contacts.data ?? [], deals.data ?? [], preset),
-    [contacts.data, deals.data, preset],
+    () => pickerGroups(contacts.data ?? [], deals.data ?? [], { contactId, dealId }),
+    [contacts.data, deals.data, contactId, dealId],
   );
 
   const onSubmit = handleSubmit(async (values) => {
     try {
-      await save.mutateAsync({ id: activity?.id, body: toActivityBody(values, stamp.current) });
+      await save.mutateAsync({ id: activity?.id, body: toActivityBody(values, startStamp(openedAt, activity)) });
       toast(activity ? "Activity saved" : "Activity logged");
       onOpenChange(false);
     } catch (e) {
@@ -158,13 +172,11 @@ export function ActivityForm({ open, onOpenChange, preset = {}, activity }: Prop
     }
   });
 
-  const hasFollowUp = watch("follow_up_date") !== "";
-
   return (
     <FormDialog
-      open={open}
       onOpenChange={onOpenChange}
       title={activity ? "Edit activity" : "Log activity"}
+      focusFirstField={() => setFocus("description")}
       onSubmit={onSubmit}
       submitting={save.isPending}
       formError={formError}
@@ -183,11 +195,35 @@ export function ActivityForm({ open, onOpenChange, preset = {}, activity }: Prop
         <DateField label="Date" error={errors.date?.message} {...register("date")} />
         <TextField label="Time" type="time" error={errors.time?.message} {...register("time")} />
       </div>
-      <SelectField label="Contact" emptyLabel="No contact" groups={contactGroups} error={errors.contact_id?.message} {...register("contact_id")} value={watch("contact_id")} />
-      <SelectField label="Deal" emptyLabel="No deal" groups={dealGroups} error={errors.deal_id?.message} {...register("deal_id")} value={watch("deal_id")} />
-      <TextAreaField className="wide" label="Description" autoFocus error={errors.description?.message} {...register("description")} />
-      <DateField label="Follow-up date" hint="Shows on the dashboard until it's done" error={errors.follow_up_date?.message} {...register("follow_up_date")} />
-      {activity && hasFollowUp && (
+      <SelectField
+        label="Contact"
+        emptyLabel="No contact"
+        groups={contactGroups}
+        error={errors.contact_id?.message}
+        {...register("contact_id")}
+        value={pickedContact}
+      />
+      <SelectField
+        label="Deal"
+        emptyLabel="No deal"
+        groups={dealGroups}
+        error={errors.deal_id?.message}
+        {...register("deal_id")}
+        value={pickedDeal}
+      />
+      <TextAreaField
+        className="wide"
+        label="Description"
+        error={errors.description?.message}
+        {...register("description")}
+      />
+      <DateField
+        label="Follow-up date"
+        hint="Shows on the dashboard until it's done"
+        error={errors.follow_up_date?.message}
+        {...register("follow_up_date")}
+      />
+      {activity && followUpDate !== "" && (
         <label className={styles.done}>
           <input type="checkbox" {...register("done")} /> Follow-up done
         </label>

@@ -19,7 +19,14 @@ const columns: Columns<Row> = [
 function setup(data = rows) {
   const props = { onAdd: vi.fn(), onOpen: vi.fn(), onEdit: vi.fn(), onDelete: vi.fn() };
   render(
-    <DataTable data={data} columns={columns} noun="organizations" emptyText="No organizations yet. Add the first one." addLabel="Add" {...props} />,
+    <DataTable
+      data={data}
+      columns={columns}
+      noun="organizations"
+      emptyText="No organizations yet. Add the first one."
+      addLabel="Add"
+      {...props}
+    />,
   );
   return props;
 }
@@ -54,7 +61,10 @@ test("clicking a heading sorts, and clicking again reverses", async () => {
   await userEvent.click(screen.getByRole("button", { name: "Value" }));
   const sorted = names();
   // Numbers sort by value whichever direction comes first.
-  expect([["Acme", "Brightmill", "Northwind"], ["Northwind", "Brightmill", "Acme"]]).toContainEqual(sorted);
+  expect([
+    ["Acme", "Brightmill", "Northwind"],
+    ["Northwind", "Brightmill", "Acme"],
+  ]).toContainEqual(sorted);
   expect(screen.getByRole("columnheader", { name: "Value" })).toHaveAttribute("aria-sort");
 });
 
@@ -77,7 +87,18 @@ test("empty state says what's missing and how to add it (R47)", () => {
 test("a failed load doesn't say there are no records", () => {
   const none = vi.fn();
   render(
-    <DataTable data={[]} columns={columns} noun="organizations" emptyText="No organizations yet." addLabel="Add" failed onAdd={none} onOpen={none} onEdit={none} onDelete={none} />,
+    <DataTable
+      data={[]}
+      columns={columns}
+      noun="organizations"
+      emptyText="No organizations yet."
+      addLabel="Add"
+      failed
+      onAdd={none}
+      onOpen={none}
+      onEdit={none}
+      onDelete={none}
+    />,
   );
   expect(screen.getByRole("alert")).toHaveTextContent("Couldn't load organizations.");
   expect(screen.queryByText("No organizations yet.")).not.toBeInTheDocument();

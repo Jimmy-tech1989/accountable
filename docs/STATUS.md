@@ -4,14 +4,17 @@ The MVP in `docs/changes/mvp/plan.md` is built: all seven phases. What's left is
 
 ## How to run it
 
-You need Node.js 24 or later, uv and, for the end-to-end tests, Google Chrome.
+You need Node.js 24 or later, uv and, for the end-to-end tests, Google Chrome. `npm run check` also needs gitleaks (`brew install gitleaks`, or `winget install -e --id Gitleaks.Gitleaks`).
 
 | Command | What it does |
 | --- | --- |
 | `npm install` | Once, after cloning. uv installs Python and the backend's packages by itself on first run |
 | `npm run dev` | Starts the backend (port 8000) and the frontend. Open http://localhost:5173 |
 | `npm run seed` | Deletes all data and loads fresh sample data. Works with the app stopped; if it's running, refresh the browser after |
-| `npm test` | Runs pytest, then Vitest, then Playwright. All three run even if one fails, and it fails if any test fails. Needs nothing running |
+| `npm test` | Runs pytest, then Vitest, then Playwright. All three run even if one fails, and it fails if any test fails or unit test coverage is under 80%. Needs nothing running |
+| `npm run check` | Formatting, lint, types, gitleaks and `npm test` |
+| `npm run check:quick` | The same without the end-to-end tests |
+| `npm run format` | Fixes the formatting |
 
 The data lives in `data/accountable.db`, which git ignores. On first start, when the file doesn't exist, the backend creates it with the sample data. The tests use `data/e2e.db` and ports 8100 and 5273, so they never touch your data and can run beside `npm run dev`.
 
@@ -31,6 +34,7 @@ The data lives in `data/accountable.db`, which git ignores. On first start, when
 - `npm test` (2026-12-17): runs all three suites even when an earlier one fails, then fails if any did; checked by adding a failing test to each suite. Added to `AGENTS.md`.
 - Mockup check (2026-12-17): compared the dashboard and pipeline with mockup C in Playwright at 1440 wide. Fixed: the Pipeline and Orgs rail icons now use the mockup's drawings; the revenue chart marks the current month with a dot and its full amount below it (the label was cut off at the right edge); the follow-ups list fills its panel, as tall as Recent activity, and scrolls; each pipeline column's Add deal button sits right under its last card, and the whole column takes drops; "expected" in column headers is in the body font with only the figure in mono. Left as is: headline figures keep "USD" after the amount (R46).
 - Docs reorganized (2026-12-18): the MVP's intent and plan moved to `docs/changes/mvp/`, and `docs/spec.md` rewritten to describe the whole product as built, with the changes below and the review fixes brought in. Each later change gets its own folder in `docs/changes/`. No code changed.
+- Checks (2026-12-18): `npm run check`, `npm run check:quick` and `npm run format`, with what they found fixed and no rule turned off. Frontend unit test coverage went from 27% to 93% of statements (84% of branches); the backend's is 97%. Two things work slightly differently: a form that's open no longer resets if its record is refreshed behind it, and a pipeline card's link covers the whole card, so Cmd-click works anywhere on it.
 
 ### Changes from the MVP's plan and original spec
 

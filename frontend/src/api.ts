@@ -13,33 +13,38 @@ export class ApiError extends Error {
 
 type FieldDetail = { field?: string | null; msg?: string };
 
+/** The first message for each field in a 422. */
+function fieldErrors(detail: FieldDetail[]): Record<string, string> {
+  const fields: Record<string, string> = {};
+  for (const { field, msg } of detail) {
+    if (field && msg && !fields[field]) fields[field] = msg;
+  }
+  return fields;
+}
+
+function toApiError(status: number, detail: unknown): ApiError {
+  if (status === 422 && Array.isArray(detail)) {
+    const fields = fieldErrors(detail);
+    return new ApiError(422, Object.values(fields)[0] ?? "Some fields need fixing", fields);
+  }
+  if (typeof detail === "string") return new ApiError(status, detail);
+  return new ApiError(status, status === 404 ? "Not found" : "Something went wrong. Please try again.");
+}
+
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const json =
+    body === undefined ? {} : { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
   let response: Response;
   try {
-    response = await fetch(`/api${path}`, {
-      method,
-      headers: body === undefined ? undefined : { "Content-Type": "application/json" },
-      body: body === undefined ? undefined : JSON.stringify(body),
-    });
+    response = await fetch(`/api${path}`, { method, ...json });
   } catch {
     throw new ApiError(0, "Can't reach Accountable. Check that it's still running.");
   }
 
   if (response.status === 204) return undefined as T;
   const data = await response.json().catch(() => null);
-  if (response.ok) return data as T;
-
-  if (response.status === 422 && Array.isArray(data?.detail)) {
-    const fields: Record<string, string> = {};
-    for (const item of data.detail as FieldDetail[]) {
-      if (item.field && item.msg && !fields[item.field]) fields[item.field] = item.msg;
-    }
-    const first = Object.values(fields)[0];
-    throw new ApiError(422, first ?? "Some fields need fixing", fields);
-  }
-  if (response.status === 404) throw new ApiError(404, typeof data?.detail === "string" ? data.detail : "Not found");
-  if (typeof data?.detail === "string") throw new ApiError(response.status, data.detail);
-  throw new ApiError(response.status, "Something went wrong. Please try again.");
+  if (!response.ok) throw toApiError(response.status, data?.detail);
+  return data as T;
 }
 
 export const api = {

@@ -12,13 +12,34 @@
     "dev": "concurrently -n api,web -c cyan,green \"uv run uvicorn app.main:app --app-dir backend --port 8000\" \"npm run dev -w frontend\"",
     "seed": "cd backend && uv run python -m app.seed",
     "test": "concurrently --max-processes 1 --group -n backend,frontend,e2e \"npm:test:backend\" \"npm:test:frontend\" \"npm:test:e2e\"",
-    "test:backend": "uv run pytest",
+    "test:backend": "uv run pytest --cov",
     "test:frontend": "npm run test -w frontend",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "format": "prettier --write . && uv run ruff format",
+    "check": "concurrently --group -n static,test \"npm:check:static\" \"npm:test\"",
+    "check:quick": "concurrently --group -n static,backend,frontend \"npm:check:static\" \"npm:test:backend\" \"npm:test:frontend\"",
+    "check:static": "concurrently --group \"npm:check:static:*\"",
+    "check:static:prettier": "prettier --check .",
+    "check:static:eslint": "eslint --max-warnings 0 .",
+    "check:static:ruff-format": "uv run ruff format --check",
+    "check:static:ruff": "uv run ruff check",
+    "check:static:tsc": "npm run typecheck -w frontend",
+    "check:static:ty": "uv run ty check --error-on-warning",
+    "check:static:secrets-history": "gitleaks git --no-banner --redact --verbose .",
+    "check:static:secrets-folder": "gitleaks dir --no-banner --redact --verbose --config gitleaks-folder.toml ."
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.66.0",
     "concurrently": "^10.1.0",
-    "cross-env": "^10.1.0"
+    "cross-env": "^10.1.0",
+    "eslint": "^10.17.0",
+    "eslint-config-prettier": "^10.2.0",
+    "eslint-plugin-jsx-a11y-x": "^0.2.1",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.3",
+    "typescript": "~6.0",
+    "typescript-eslint": "^8.76.0"
   }
 }

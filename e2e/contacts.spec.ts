@@ -8,7 +8,11 @@ test("filter by each status with its count (R23)", async ({ page }) => {
   const contacts = await apiGet<Contact[]>(page, "/contacts");
   await page.goto("/contacts");
   const filters = page.getByRole("group", { name: "Filter by status" });
-  for (const [label, status] of [["Lead", "lead"], ["Qualified", "qualified"], ["Customer", "customer"]]) {
+  for (const [label, status] of [
+    ["Lead", "lead"],
+    ["Qualified", "qualified"],
+    ["Customer", "customer"],
+  ]) {
     const expected = contacts.filter((c) => c.status === status);
     const button = filters.getByRole("button", { name: new RegExp(`^${label}`) });
     await expect(button).toHaveText(`${label} ${expected.length}`);

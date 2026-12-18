@@ -31,7 +31,7 @@ It keeps four kinds of record: organizations, contacts, deals and activities. An
 - **R3.** When the database is new, the backend creates it and fills it with the sample data. New means it has no tables, so a first start that was cut short is seeded by the next one. An existing database is left alone.
 - **R4.** `npm run seed` deletes all data and loads fresh sample data. It doesn't need the app running. It's all or nothing: if it fails partway, the old data is still there.
 - **R5.** Every change is saved to the database when it's made. A browser refresh or a restart shows it.
-- **R6.** `npm test` runs the backend, frontend and end-to-end tests in that order, even when an earlier suite fails, and fails if any test fails. The tests use databases and ports of their own, so they never touch the user's data, and they need nothing else running.
+- **R6.** `npm test` runs the backend, frontend and end-to-end tests in that order, even when an earlier suite fails, and fails if any test fails or the backend's or frontend's unit tests cover less than 80%. The tests use databases and ports of their own, so they never touch the user's data, and they need nothing else running.
 
 ### Records
 
@@ -280,10 +280,10 @@ At the bottom, Follow-ups and Recent activity side by side. Each follow-up has a
 
 ## Testing
 
-`AGENTS.md` says when to run the tests.
+`AGENTS.md` says when to run the tests and the other checks.
 
 - **Backend (pytest, `backend/tests/`):** each test runs on a fresh temporary database, with "today" fixed. Covers the database rules, validation, every route, stage changes, board moves, deletes, late and overdue, each dashboard figure, the sample data and the first start.
-- **Frontend (Vitest):** money and date formatting, stages, the board's moves and totals, the forms' rules, table search and sort, the delete messages.
+- **Frontend (Vitest):** money and date formatting, stages, the board's moves and totals, the forms' rules, table search and sort, the delete messages, and each page run against a stand-in for the API.
 - **End to end (Playwright Test with the installed Google Chrome, `e2e/`):** starts both servers on a freshly seeded test database and uses each section the way a salesperson would, including dragging, deleting, a restart, failed loads and a dropped network. Every test fails on any console error or warning, any failed request it didn't expect, and any request to another host (R2, R48).
 
 Passing tests is necessary, but it isn't enough: someone also uses a change in a real browser, with the console open, before it's called done.

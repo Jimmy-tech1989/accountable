@@ -22,26 +22,26 @@ export function reseed() {
  * Every test fails on any browser console error or warning (R48), and on any
  * request to another host, such as a font or script from the web (R2).
  */
-export const test = base.extend<{ allow: RegExp[]; watch: void }>({
-  /** Problems a test causes on purpose, such as a save that's made to fail. */
-  allow: async ({}, use) => {
-    await use([]);
-  },
-  watch: [
-    async ({ page, allow }, use) => {
+export const test = base.extend<{ allow: RegExp[] }>({
+  /** Problems a test causes on purpose, such as a save that's made to fail: it adds them to this list. */
+  allow: [
+    async ({ page }, use) => {
+      const allow: RegExp[] = [];
       const problems: string[] = [];
       page.on("console", (msg) => {
         if (msg.type() === "error" || msg.type() === "warning") problems.push(`console ${msg.type()}: ${msg.text()}`);
       });
       page.on("response", (response) => {
-        if (response.status() >= 400) problems.push(`HTTP ${response.status()}: ${response.request().method()} ${response.url()}`);
+        if (response.status() >= 400)
+          problems.push(`HTTP ${response.status()}: ${response.request().method()} ${response.url()}`);
       });
       page.on("pageerror", (error) => problems.push(`page error: ${error.message}`));
       page.on("request", (request) => {
         const url = new URL(request.url());
-        if (url.protocol.startsWith("http") && !ALLOWED_HOSTS.has(url.host)) problems.push(`outside request: ${request.url()}`);
+        if (url.protocol.startsWith("http") && !ALLOWED_HOSTS.has(url.host))
+          problems.push(`outside request: ${request.url()}`);
       });
-      await use();
+      await use(allow);
       const unexpected = problems.filter((p) => !allow.some((pattern) => pattern.test(p)));
       expect(unexpected, "console errors, warnings or outside requests").toEqual([]);
     },
@@ -65,7 +65,12 @@ export async function tableNames(page: Page): Promise<string[]> {
  * dnd-kit's pointer sensor ignores Playwright's instant dragTo, so press,
  * move in small steps and release with the mouse.
  */
-export async function drag(page: Page, source: Locator, target: Locator, where: "top" | "middle" | "bottom" = "middle") {
+export async function drag(
+  page: Page,
+  source: Locator,
+  target: Locator,
+  where: "top" | "middle" | "bottom" = "middle",
+) {
   // dnd-kit ignores a new drag while the last drop is still animating.
   await page.locator('[data-testid="dragged-card"]').waitFor({ state: "detached" });
   const from = await source.boundingBox();

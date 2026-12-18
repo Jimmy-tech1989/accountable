@@ -62,10 +62,7 @@ export function DealsPage() {
 
   return (
     <>
-      <PageHeader
-        title="Deals"
-        sub={deals.data ? `${all.length} deals${late ? `, ${late} running late` : ""}` : " "}
-      />
+      <PageHeader title="Deals" sub={deals.data ? `${all.length} deals${late ? `, ${late} running late` : ""}` : " "} />
       <DataTable
         data={all}
         columns={columns}
@@ -89,7 +86,15 @@ export function DealsPage() {
         }}
         deal={editing}
       />
-      {deleting && <DeleteDialog kind="deal" id={deleting.id} name={deleting.name} open onOpenChange={(o) => !o && setDeleting(null)} />}
+      {deleting && (
+        <DeleteDialog
+          kind="deal"
+          id={deleting.id}
+          name={deleting.name}
+          open
+          onOpenChange={(o) => !o && setDeleting(null)}
+        />
+      )}
     </>
   );
 }

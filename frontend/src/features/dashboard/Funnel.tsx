@@ -36,18 +36,38 @@ export function Funnel({ stages }: { stages: DashboardData["funnel"] }) {
           );
         }}
       />
-      <RechartsFunnel dataKey="value" data={data} isAnimationActive={false} lastShapeType="rectangle" stroke="var(--panel)" strokeWidth={2}>
+      <RechartsFunnel
+        dataKey="value"
+        data={data}
+        isAnimationActive={false}
+        lastShapeType="rectangle"
+        stroke="var(--panel)"
+        strokeWidth={2}
+      >
         <LabelList
           position="right"
           content={(props) => {
-            const { x, y, width, height, index } = props as { x: number; y: number; width: number; height: number; index: number };
+            const { x, y, width, height, index } = props as {
+              x: number;
+              y: number;
+              width: number;
+              height: number;
+              index: number;
+            };
             const row = data[index];
             if (!row) return null;
             const left = Number(x) + Number(width) + 12;
             const mid = Number(y) + Number(height) / 2;
             return (
               <g>
-                <text x={left} y={mid - 3} fill="var(--ink)" fontSize={13} fontWeight={600} fontFamily="var(--font-sans)">
+                <text
+                  x={left}
+                  y={mid - 3}
+                  fill="var(--ink)"
+                  fontSize={13}
+                  fontWeight={600}
+                  fontFamily="var(--font-sans)"
+                >
                   {row.name}
                 </text>
                 <text x={left} y={mid + 12} fill="var(--ink-muted)" fontSize={11} fontFamily="var(--font-mono)">

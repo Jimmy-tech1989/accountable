@@ -155,7 +155,10 @@ test("a card can be dropped into an empty column", async ({ page }) => {
 });
 
 for (const firstFails of [false, true]) {
-  test(`two quick moves with a slow first save ${firstFails ? "that fails " : ""}end as the backend has them`, async ({ page, allow }) => {
+  test(`two quick moves with a slow first save ${firstFails ? "that fails " : ""}end as the backend has them`, async ({
+    page,
+    allow,
+  }) => {
     if (firstFails) allow.push(/status of 500/, /HTTP 500/);
     let moves = 0;
     await page.route("**/api/deals/*/move", async (route) => {
@@ -190,8 +193,19 @@ for (const firstFails of [false, true]) {
 test("Cmd-click or Ctrl-click on a card's name opens the deal in a new tab only", async ({ page }) => {
   await page.goto("/pipeline");
   const opened = page.context().waitForEvent("page");
-  await card(page, "Fleet telematics pilot").getByRole("link").click({ modifiers: ["ControlOrMeta"] });
+  await card(page, "Fleet telematics pilot")
+    .getByRole("link")
+    .click({ modifiers: ["ControlOrMeta"] });
   await expect(await opened).toHaveURL(/\/deals\/\d+$/);
   await expect(page).toHaveURL(/\/pipeline$/);
   await expect(page.getByTestId("column-new")).toBeVisible();
+});
+
+test("a click anywhere on a card opens the deal", async ({ page }) => {
+  await page.goto("/pipeline");
+  const box = await card(page, "Fleet telematics pilot").boundingBox();
+  if (!box) throw new Error("The card isn't on the screen");
+  await page.mouse.click(box.x + box.width - 8, box.y + box.height - 8);
+  await expect(page).toHaveURL(/\/deals\/\d+$/);
+  await expect(page.getByRole("heading", { name: "Fleet telematics pilot" })).toBeVisible();
 });

@@ -78,7 +78,12 @@ export function Timeline({ entries, on, empty }: Props) {
                   </p>
                   {a.type !== "stage_change" && (
                     <div className={styles.tools}>
-                      <button type="button" className="icon-btn" aria-label={`Edit ${a.description}`} onClick={() => setEditing(a)}>
+                      <button
+                        type="button"
+                        className="icon-btn"
+                        aria-label={`Edit ${a.description}`}
+                        onClick={() => setEditing(a)}
+                      >
                         <Pencil size={15} />
                       </button>
                       <button

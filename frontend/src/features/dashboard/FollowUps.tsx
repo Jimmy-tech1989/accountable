@@ -9,7 +9,8 @@ const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "
 /** R41: overdue first (oldest first), then upcoming (soonest first). Ticking Done takes one off the list. */
 export function FollowUps({ overdue, upcoming }: { overdue: Activity[]; upcoming: Activity[] }) {
   const all = [...overdue, ...upcoming];
-  if (all.length === 0) return <p className={styles.empty}>No follow-ups. Add a follow-up date when you log an activity.</p>;
+  if (all.length === 0)
+    return <p className={styles.empty}>No follow-ups. Add a follow-up date when you log an activity.</p>;
   return (
     <ul className={styles.list}>
       {all.map((a) => {
@@ -23,7 +24,11 @@ export function FollowUps({ overdue, upcoming }: { overdue: Activity[]; upcoming
             <div className={styles.body}>
               <div className={styles.text}>{a.description}</div>
               <div className={styles.links}>
-                {a.overdue && <span className="visually-hidden">Overdue since {MONTHS[date.getMonth()]} {date.getDate()}. </span>}
+                {a.overdue && (
+                  <span className="visually-hidden">
+                    Overdue since {MONTHS[date.getMonth()]} {date.getDate()}.{" "}
+                  </span>
+                )}
                 {a.contact_id && <Link to={`/contacts/${a.contact_id}`}>{a.contact_name}</Link>}
                 {a.contact_id && a.deal_id && ", "}
                 {a.deal_id && <Link to={`/deals/${a.deal_id}`}>{a.deal_name}</Link>}

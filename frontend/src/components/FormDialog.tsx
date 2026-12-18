@@ -4,9 +4,10 @@ import type { FormEventHandler, ReactNode } from "react";
 import styles from "./FormDialog.module.css";
 
 type Props = {
-  open: boolean;
   onOpenChange: (open: boolean) => void;
   title: string;
+  /** Puts the cursor in the field people fill in first. Otherwise it would start on the Close button. */
+  focusFirstField: () => void;
   onSubmit: FormEventHandler<HTMLFormElement>;
   submitting?: boolean;
   formError?: string | null;
@@ -14,13 +15,29 @@ type Props = {
   children: ReactNode;
 };
 
-/** A dialog that holds one of the record forms, with Save and Cancel. */
-export function FormDialog({ open, onOpenChange, title, onSubmit, submitting, formError, saveLabel = "Save", children }: Props) {
+/** An open dialog that holds one of the record forms, with Save and Cancel. */
+export function FormDialog({
+  onOpenChange,
+  title,
+  focusFirstField,
+  onSubmit,
+  submitting,
+  formError,
+  saveLabel = "Save",
+  children,
+}: Props) {
   return (
-    <Dialog.Root open={open} onOpenChange={onOpenChange}>
+    <Dialog.Root open onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className={styles.overlay} />
-        <Dialog.Content className={styles.content} aria-describedby={undefined}>
+        <Dialog.Content
+          className={styles.content}
+          aria-describedby={undefined}
+          onOpenAutoFocus={(event) => {
+            event.preventDefault();
+            focusFirstField();
+          }}
+        >
           <div className={styles.head}>
             <Dialog.Title className={styles.title}>{title}</Dialog.Title>
             <Dialog.Close className="icon-btn" aria-label="Close">

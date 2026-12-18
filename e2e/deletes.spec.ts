@@ -10,7 +10,9 @@ type Activity = { id: number; contact_id: number | null; deal_id: number | null 
 test("deleting an organization keeps its contacts and deals with no organization (R18)", async ({ page }) => {
   const org = (await apiGet<Org[]>(page, "/organizations")).find((o) => o.name === "Kestrel Legal")!;
   const impact = await apiGet<{ contacts: number; deals: number }>(page, `/organizations/${org.id}/delete-impact`);
-  const contactIds = (await apiGet<Contact[]>(page, "/contacts")).filter((c) => c.organization_id === org.id).map((c) => c.id);
+  const contactIds = (await apiGet<Contact[]>(page, "/contacts"))
+    .filter((c) => c.organization_id === org.id)
+    .map((c) => c.id);
   const dealIds = (await apiGet<Deal[]>(page, "/deals")).filter((d) => d.organization_id === org.id).map((d) => d.id);
 
   await page.goto("/organizations");

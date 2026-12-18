@@ -37,7 +37,9 @@ describe("DeleteDialog", () => {
   test("loads the counts and shows the message", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () => new Response(JSON.stringify({ name: "Northwind Ltd", contacts: 4, deals: 3 }), { status: 200 })),
+      vi.fn(
+        async () => new Response(JSON.stringify({ name: "Northwind Ltd", contacts: 4, deals: 3 }), { status: 200 }),
+      ),
     );
     render(
       <QueryClientProvider client={new QueryClient()}>

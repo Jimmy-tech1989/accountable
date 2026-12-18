@@ -27,7 +27,9 @@ async function freshBackend() {
   throw new Error("The second backend didn't start");
 }
 
-test("a change survives a refresh and a restart, and reseeding brings back the sample data (R5, R4)", async ({ page }) => {
+test("a change survives a refresh and a restart, and reseeding brings back the sample data (R5, R4)", async ({
+  page,
+}) => {
   await page.goto("/organizations");
   await page.getByRole("button", { name: "Add organization" }).click();
   await dialog(page).getByLabel("Name").fill("Persistent Partners");
@@ -39,9 +41,9 @@ test("a change survives a refresh and a restart, and reseeding brings back the s
 
   const backend = await freshBackend();
   try {
-    const names = ((await (await fetch(`http://127.0.0.1:${RESTART_PORT}/api/organizations`)).json()) as { name: string }[]).map(
-      (o) => o.name,
-    );
+    const names = (
+      (await (await fetch(`http://127.0.0.1:${RESTART_PORT}/api/organizations`)).json()) as { name: string }[]
+    ).map((o) => o.name);
     expect(names).toContain("Persistent Partners");
   } finally {
     backend.kill();

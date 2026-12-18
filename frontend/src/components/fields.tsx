@@ -1,5 +1,13 @@
 // Form inputs for React Hook Form, each with its label and error text.
-import { useId, type InputHTMLAttributes, type ReactNode, type Ref, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
+import {
+  useId,
+  type InputHTMLAttributes,
+  type ReactNode,
+  type Ref,
+  type SelectHTMLAttributes,
+  type TextareaHTMLAttributes,
+} from "react";
+import type { FieldValues, Path, UseFormSetError } from "react-hook-form";
 import styles from "./fields.module.css";
 
 type Common = { label: string; error?: string; hint?: ReactNode; className?: string };
@@ -110,9 +118,9 @@ export function SelectField({ label, error, hint, className, options, groups, em
 }
 
 /** Put the backend's field errors (R16) on the form's fields; return a message for any that don't match a field. */
-export function applyServerErrors(
+export function applyServerErrors<V extends FieldValues>(
   error: unknown,
-  setError: (field: any, error: { type: string; message: string }) => void,
+  setError: UseFormSetError<V>,
   fields: string[],
   rename: Record<string, string> = {},
 ): string {
@@ -120,7 +128,7 @@ export function applyServerErrors(
   let unmatched = "";
   for (const [field, message] of Object.entries(e.fields ?? {})) {
     const name = rename[field] ?? field;
-    if (fields.includes(name)) setError(name, { type: "server", message });
+    if (fields.includes(name)) setError(name as Path<V>, { type: "server", message });
     else unmatched = message;
   }
   if (!e.fields || Object.keys(e.fields).length === 0) return e.message ?? "Couldn't save. Please try again.";

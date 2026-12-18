@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useEffect, useState } from "react";
-import { useForm } from "react-hook-form";
+import { useState } from "react";
+import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 import { applyServerErrors, SelectField, TextField } from "../../components/fields";
@@ -53,22 +53,21 @@ type Props = {
   contact?: Contact | null;
 };
 
-export function ContactForm({ open, onOpenChange, contact }: Props) {
+/** Mounted only while it's open, so it starts afresh each time. */
+export function ContactForm({ open, ...props }: Props) {
+  return open ? <ContactFormDialog {...props} /> : null;
+}
+
+function ContactFormDialog({ onOpenChange, contact }: Omit<Props, "open">) {
   const save = useSaveContact();
   const organizations = useOrganizations();
   const [formError, setFormError] = useState<string | null>(null);
-  const { register, handleSubmit, reset, setError, watch, formState } = useForm<ContactValues>({
+  const { register, control, handleSubmit, setError, setFocus, formState } = useForm<ContactValues>({
     resolver: zodResolver(contactSchema),
     defaultValues: initial(contact),
   });
   const errors = formState.errors;
-
-  useEffect(() => {
-    if (open) {
-      reset(initial(contact));
-      setFormError(null);
-    }
-  }, [open, contact, reset]);
+  const organizationId = useWatch({ control, name: "organization_id" });
 
   const onSubmit = handleSubmit(async (values) => {
     try {
@@ -82,14 +81,14 @@ export function ContactForm({ open, onOpenChange, contact }: Props) {
 
   return (
     <FormDialog
-      open={open}
       onOpenChange={onOpenChange}
       title={contact ? "Edit contact" : "Add contact"}
+      focusFirstField={() => setFocus("name")}
       onSubmit={onSubmit}
       submitting={save.isPending}
       formError={formError}
     >
-      <TextField className="wide" label="Name" autoFocus error={errors.name?.message} {...register("name")} />
+      <TextField className="wide" label="Name" error={errors.name?.message} {...register("name")} />
       <TextField label="Email" type="email" error={errors.email?.message} {...register("email")} />
       <TextField label="Phone" type="tel" error={errors.phone?.message} {...register("phone")} />
       <TextField label="Job title" error={errors.job_title?.message} {...register("job_title")} />
@@ -106,7 +105,7 @@ export function ContactForm({ open, onOpenChange, contact }: Props) {
         error={errors.organization_id?.message}
         options={(organizations.data ?? []).map((o) => ({ value: String(o.id), label: o.name }))}
         {...register("organization_id")}
-        value={watch("organization_id")}
+        value={organizationId}
       />
     </FormDialog>
   );

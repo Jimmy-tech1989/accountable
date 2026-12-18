@@ -5,7 +5,15 @@ type Props = { size?: number; strokeWidth?: number };
 
 function Svg({ size = 22, strokeWidth = 1.8, children }: Props & { children: ReactNode }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={strokeWidth} aria-hidden>
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={strokeWidth}
+      aria-hidden
+    >
       {children}
     </svg>
   );

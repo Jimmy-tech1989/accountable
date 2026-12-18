@@ -1,0 +1,20 @@
+# npm writes this one
+package-lock.json
+
+# Build and test output
+dist/
+coverage/
+test-results/
+playwright-report/
+
+# Not the app's code
+.claude/
+.playwright-mcp/
+.venv/
+assets/
+backend/
+community_contributions/
+course/
+data/
+docs/
+*.md

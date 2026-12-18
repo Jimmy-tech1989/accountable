@@ -40,7 +40,11 @@ export function ContactPage() {
         facts={
           <>
             <Fact label="Organization">
-              {c.organization_id ? <Link to={`/organizations/${c.organization_id}`}>{c.organization_name}</Link> : notSet}
+              {c.organization_id ? (
+                <Link to={`/organizations/${c.organization_id}`}>{c.organization_name}</Link>
+              ) : (
+                notSet
+              )}
             </Fact>
             <Fact label="Job title">{c.job_title || notSet}</Fact>
             <Fact label="Email">{c.email ? <a href={`mailto:${c.email}`}>{c.email}</a> : notSet}</Fact>
@@ -69,13 +73,24 @@ export function ContactPage() {
           <section className="panel">
             <h2 className="panel-title">Timeline</h2>
             <p className="panel-sub">Newest first</p>
-            <Timeline entries={c.timeline} on={{ contactId: c.id }} empty="Nothing logged yet. Use Log activity to add a call, email or note." />
+            <Timeline
+              entries={c.timeline}
+              on={{ contactId: c.id }}
+              empty="Nothing logged yet. Use Log activity to add a call, email or note."
+            />
           </section>
         }
       />
       <ContactForm open={editing} onOpenChange={setEditing} contact={c} />
       <ActivityForm open={logging} onOpenChange={setLogging} preset={{ contactId: c.id }} />
-      <DeleteDialog kind="contact" id={c.id} name={c.name} open={deleting} onOpenChange={setDeleting} onDeleted={() => navigate("/contacts")} />
+      <DeleteDialog
+        kind="contact"
+        id={c.id}
+        name={c.name}
+        open={deleting}
+        onOpenChange={setDeleting}
+        onDeleted={() => navigate("/contacts")}
+      />
     </>
   );
 }

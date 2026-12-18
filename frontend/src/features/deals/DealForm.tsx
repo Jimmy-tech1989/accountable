@@ -1,10 +1,17 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { useForm } from "react-hook-form";
+import { useMemo, useState } from "react";
+import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 import { withDateCheck } from "../../components/dateCheck";
-import { applyServerErrors, DateField, MoneyField, SelectField, TextField, type OptionGroup } from "../../components/fields";
+import {
+  applyServerErrors,
+  DateField,
+  MoneyField,
+  SelectField,
+  TextField,
+  type OptionGroup,
+} from "../../components/fields";
 import { FormDialog } from "../../components/FormDialog";
 import { centsToDollarsText, dollarsToCents } from "../../lib/format";
 import { STAGE_NAMES, STAGES, USUAL_PROBABILITY, type Stage } from "../../lib/stages";
@@ -87,7 +94,10 @@ export function contactGroups(contacts: Contact[], organizationId: string, organ
   if (!organizationId) return [{ label: "Contacts", options: contacts.map(option) }];
   const id = Number(organizationId);
   return [
-    { label: `At ${organizationName ?? "this organization"}`, options: contacts.filter((c) => c.organization_id === id).map(option) },
+    {
+      label: `At ${organizationName ?? "this organization"}`,
+      options: contacts.filter((c) => c.organization_id === id).map(option),
+    },
     { label: "Other contacts", options: contacts.filter((c) => c.organization_id !== id).map(option) },
   ];
 }
@@ -100,27 +110,24 @@ type Props = {
   stage?: Stage;
 };
 
-export function DealForm({ open, onOpenChange, deal, stage = "new" }: Props) {
+/** Mounted only while it's open, so it starts afresh each time. */
+export function DealForm({ open, ...props }: Props) {
+  return open ? <DealFormDialog {...props} /> : null;
+}
+
+function DealFormDialog({ onOpenChange, deal, stage = "new" }: Omit<Props, "open">) {
   const save = useSaveDeal();
   const organizations = useOrganizations();
   const contacts = useContacts();
   const [formError, setFormError] = useState<string | null>(null);
-  const probabilityTyped = useRef(false);
-  const { register, handleSubmit, reset, setError, setValue, watch, formState } = useForm<DealValues>({
+  const [probabilityTyped, setProbabilityTyped] = useState(false);
+  const { register, control, handleSubmit, setError, setFocus, setValue, formState } = useForm<DealValues>({
     resolver: withDateCheck(zodResolver(dealSchema)),
     defaultValues: dealDefaults(deal, stage),
   });
   const errors = formState.errors;
 
-  useEffect(() => {
-    if (open) {
-      reset(dealDefaults(deal, stage));
-      probabilityTyped.current = false;
-      setFormError(null);
-    }
-  }, [open, deal, stage, reset]);
-
-  const organizationId = watch("organization_id");
+  const [organizationId, contactId] = useWatch({ control, name: ["organization_id", "contact_id"] });
   const organizationName = organizations.data?.find((o) => String(o.id) === organizationId)?.name;
   const groups = useMemo(
     () => contactGroups(contacts.data ?? [], organizationId, organizationName),
@@ -130,13 +137,11 @@ export function DealForm({ open, onOpenChange, deal, stage = "new" }: Props) {
   const stageField = register("stage", {
     onChange: (e) => {
       // A deal takes its new stage's usual probability, unless one was typed in this form (concern 6).
-      if (!probabilityTyped.current) setValue("probability", String(probabilityForStage(e.target.value as Stage, deal)));
+      if (!probabilityTyped) setValue("probability", String(probabilityForStage(e.target.value as Stage, deal)));
     },
   });
   const probabilityField = register("probability", {
-    onChange: () => {
-      probabilityTyped.current = true;
-    },
+    onChange: () => setProbabilityTyped(true),
   });
 
   const onSubmit = handleSubmit(async (values) => {
@@ -151,14 +156,14 @@ export function DealForm({ open, onOpenChange, deal, stage = "new" }: Props) {
 
   return (
     <FormDialog
-      open={open}
       onOpenChange={onOpenChange}
       title={deal ? "Edit deal" : "Add deal"}
+      focusFirstField={() => setFocus("name")}
       onSubmit={onSubmit}
       submitting={save.isPending}
       formError={formError}
     >
-      <TextField className="wide" label="Name" autoFocus error={errors.name?.message} {...register("name")} />
+      <TextField className="wide" label="Name" error={errors.name?.message} {...register("name")} />
       <SelectField
         label="Stage"
         error={errors.stage?.message}
@@ -188,7 +193,7 @@ export function DealForm({ open, onOpenChange, deal, stage = "new" }: Props) {
         groups={groups}
         error={errors.contact_id?.message}
         {...register("contact_id")}
-        value={watch("contact_id")}
+        value={contactId}
       />
     </FormDialog>
   );

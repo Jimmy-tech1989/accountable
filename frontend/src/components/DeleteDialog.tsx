@@ -27,34 +27,36 @@ function count(n: number, one: string, many: string): string {
   return `${n} ${n === 1 ? one : many}`;
 }
 
+function organizationMessage({ name, contacts = 0, deals = 0 }: Impact): string {
+  if (contacts === 0 && deals === 0) return `Delete ${name}? It has no contacts or deals.`;
+  const parts = [contacts && count(contacts, "contact", "contacts"), deals && count(deals, "deal", "deals")];
+  return `Delete ${name}? Its ${parts.filter(Boolean).join(" and ")} will be kept, with no organization.`;
+}
+
+function contactMessage({ name, activities = 0, deals = 0 }: Impact): string {
+  const first =
+    activities === 0
+      ? "They have no activities"
+      : `Their ${count(activities, "activity", "activities")} will be deleted too`;
+  const second = deals === 0 ? "" : `, and ${count(deals, "deal", "deals")} will be left with no main contact`;
+  return `Delete ${name}? ${first}${second}.`;
+}
+
+function dealMessage({ name, activities = 0 }: Impact): string {
+  if (activities === 0) return `Delete ${name}? It has no activities.`;
+  return `Delete ${name}? Its ${count(activities, "activity", "activities")}, including stage changes, will be deleted too.`;
+}
+
+const MESSAGES: Record<DeleteKind, (impact: Impact) => string> = {
+  organization: organizationMessage,
+  contact: contactMessage,
+  deal: dealMessage,
+  activity: ({ name }) => `Delete "${name}"? This can't be undone.`,
+};
+
 /** R17: names the record and says what happens to linked records, with counts. */
 export function deleteMessage(kind: DeleteKind, impact: Impact): string {
-  const name = impact.name;
-  if (kind === "organization") {
-    const contacts = impact.contacts ?? 0;
-    const deals = impact.deals ?? 0;
-    if (contacts === 0 && deals === 0) return `Delete ${name}? It has no contacts or deals.`;
-    const parts = [contacts && count(contacts, "contact", "contacts"), deals && count(deals, "deal", "deals")].filter(Boolean);
-    const its = parts.join(" and ");
-    return `Delete ${name}? Its ${its} will be kept, with no organization.`;
-  }
-  if (kind === "contact") {
-    const activities = impact.activities ?? 0;
-    const deals = impact.deals ?? 0;
-    const first =
-      activities === 0
-        ? "They have no activities"
-        : `Their ${count(activities, "activity", "activities")} will be deleted too`;
-    const second =
-      deals === 0 ? "" : `, and ${count(deals, "deal", "deals")} will be left with no main contact`;
-    return `Delete ${name}? ${first}${second}.`;
-  }
-  if (kind === "deal") {
-    const activities = impact.activities ?? 0;
-    if (activities === 0) return `Delete ${name}? It has no activities.`;
-    return `Delete ${name}? Its ${count(activities, "activity", "activities")}, including stage changes, will be deleted too.`;
-  }
-  return `Delete "${name}"? This can't be undone.`;
+  return MESSAGES[kind](impact);
 }
 
 type Props = {
@@ -87,14 +89,16 @@ export function DeleteDialog({ kind, id, name, open, onOpenChange, onDeleted }: 
       // The record is gone: refresh everything except its own queries, which would only 404. Removing
       // them instead would make the page, still mounted while the navigation transition runs, fetch again.
       const isGone = (key: readonly unknown[]) =>
-        (key[0] === PATHS[kind].slice(1) && key[1] === id) || (key[0] === "delete-impact" && key[1] === kind && key[2] === id);
+        (key[0] === PATHS[kind].slice(1) && key[1] === id) ||
+        (key[0] === "delete-impact" && key[1] === kind && key[2] === id);
       await queryClient.invalidateQueries({ predicate: (q) => !isGone(q.queryKey) });
     },
     onError: (e) => setError(e instanceof ApiError ? e.message : "Couldn't delete it. Please try again."),
   });
 
   const ready = kind === "activity" || impact.isSuccess;
-  const message = kind === "activity" ? deleteMessage(kind, { name }) : impact.data ? deleteMessage(kind, impact.data) : null;
+  const message =
+    kind === "activity" ? deleteMessage(kind, { name }) : impact.data ? deleteMessage(kind, impact.data) : null;
 
   return (
     <Dialog.Root
@@ -111,7 +115,8 @@ export function DeleteDialog({ kind, id, name, open, onOpenChange, onDeleted }: 
             <Dialog.Title className={styles.title}>Delete {kind}</Dialog.Title>
           </div>
           <Dialog.Description id={`delete-${kind}-${id}`} className={styles.message}>
-            {message ?? (impact.isError ? `Couldn't check what's linked to ${name}.` : `Checking what's linked to ${name}`)}
+            {message ??
+              (impact.isError ? `Couldn't check what's linked to ${name}.` : `Checking what's linked to ${name}`)}
           </Dialog.Description>
           {error && (
             <p className={styles.formError} role="alert">

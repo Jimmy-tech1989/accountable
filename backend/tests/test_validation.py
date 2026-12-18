@@ -18,11 +18,19 @@ def errors(response) -> dict[str, str]:
         ("/api/deals", {"name": "D", "value_cents": 0}, "stage", "Stage is required"),
         ("/api/deals", {"name": "D", "stage": "new"}, "value_cents", "Value is required"),
         ("/api/deals", {"name": "D", "stage": "new", "value_cents": ""}, "value_cents", "Value is required"),
-        ("/api/activities", {"type": "note", "occurred_at": "2026-06-01T10:00", "contact_id": 1}, "description",
-         "Description is required"),
+        (
+            "/api/activities",
+            {"type": "note", "occurred_at": "2026-06-01T10:00", "contact_id": 1},
+            "description",
+            "Description is required",
+        ),
         ("/api/activities", {"type": "note", "description": "x", "contact_id": 1}, "occurred_at", "Date is required"),
-        ("/api/activities", {"description": "x", "occurred_at": "2026-06-01T10:00", "contact_id": 1}, "type",
-         "Type is required"),
+        (
+            "/api/activities",
+            {"description": "x", "occurred_at": "2026-06-01T10:00", "contact_id": 1},
+            "type",
+            "Type is required",
+        ),
     ],
 )
 def test_required_fields(client, path, body, field, message):

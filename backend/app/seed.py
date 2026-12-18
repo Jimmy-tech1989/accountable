@@ -6,12 +6,13 @@ again. It drops and recreates the tables in one transaction.
 
 import random
 from datetime import date, datetime, time, timedelta
+from itertools import pairwise
 
 from sqlalchemy import Engine
 
 from app.crm.deals import USUAL_PROBABILITY
 from app.crm.tables import STAGES, activities, contacts, deals, organizations
-from app.db import db_path, get_engine, metadata, writing
+from app.db import db_path, get_engine, insert_row, metadata, writing
 
 ORGANIZATIONS = [
     ("Harbor Freightways", "Logistics", "harborfreightways.com", "Regional haulier, 140 trucks. Runs its own depots."),
@@ -119,8 +120,13 @@ DEALS = [
 ]
 
 # How far a Lost deal got before it was lost.
-LOST_FROM = {"Records digitisation": "negotiation", "Kiosk hardware": "proposal", "Booking engine": "qualified",
-             "Lettings portal": "new", "Quality dashboards": "proposal"}
+LOST_FROM = {
+    "Records digitisation": "negotiation",
+    "Kiosk hardware": "proposal",
+    "Booking engine": "qualified",
+    "Lettings portal": "new",
+    "Quality dashboards": "proposal",
+}
 
 # (type, contact index, deal index or None, description, days ago, follow-up rule)
 # Follow-up rules: None, ("overdue", days ago), ("upcoming", days ahead), ("done", days ago).
@@ -224,27 +230,23 @@ def seed(engine: Engine, on: date | None = None, now: datetime | None = None) ->
 
         org_ids = []
         for name, industry, website, notes in ORGANIZATIONS:
-            org_ids.append(
-                conn.execute(
-                    organizations.insert().values(name=name, industry=industry, website=website, notes=notes)
-                ).inserted_primary_key[0]
-            )
+            org_ids.append(insert_row(conn, organizations, name=name, industry=industry, website=website, notes=notes))
 
         contact_ids = []
         for name, job_title, org, status in CONTACTS:
             first, last = name.lower().split(" ", 1)
             domain = ORGANIZATIONS[org][2] if org is not None else "mail.com"
             contact_ids.append(
-                conn.execute(
-                    contacts.insert().values(
-                        name=name,
-                        job_title=job_title,
-                        organization_id=org_ids[org] if org is not None else None,
-                        status=status,
-                        email=f"{first}.{last.replace(' ', '')}@{domain}",
-                        phone=f"+1 555 {rng.randint(100, 999)} {rng.randint(1000, 9999)}",
-                    )
-                ).inserted_primary_key[0]
+                insert_row(
+                    conn,
+                    contacts,
+                    name=name,
+                    job_title=job_title,
+                    organization_id=org_ids[org] if org is not None else None,
+                    status=status,
+                    email=f"{first}.{last.replace(' ', '')}@{domain}",
+                    phone=f"+1 555 {rng.randint(100, 999)} {rng.randint(1000, 9999)}",
+                )
             )
 
         deal_ids = []
@@ -252,18 +254,18 @@ def seed(engine: Engine, on: date | None = None, now: datetime | None = None) ->
         for name, org, contact, stage, dollars, rule in DEALS:
             close = _close_date(rule, on)
             deal_ids.append(
-                conn.execute(
-                    deals.insert().values(
-                        name=name,
-                        organization_id=org_ids[org],
-                        contact_id=contact_ids[contact],
-                        stage=stage,
-                        value_cents=dollars * 100,
-                        probability=USUAL_PROBABILITY[stage],
-                        close_date=close,
-                        position=positions[stage],
-                    )
-                ).inserted_primary_key[0]
+                insert_row(
+                    conn,
+                    deals,
+                    name=name,
+                    organization_id=org_ids[org],
+                    contact_id=contact_ids[contact],
+                    stage=stage,
+                    value_cents=dollars * 100,
+                    probability=USUAL_PROBABILITY[stage],
+                    close_date=close,
+                    position=positions[stage],
+                )
             )
             positions[stage] += 1
 
@@ -272,7 +274,7 @@ def seed(engine: Engine, on: date | None = None, now: datetime | None = None) ->
             path = _path(stage, name)
             last_day = min(close, on) if stage in ("won", "lost") else on - timedelta(days=rng.randint(1, 20))
             step = rng.randint(6, 12)
-            for i, (old, new) in enumerate(zip(path, path[1:])):
+            for i, (old, new) in enumerate(pairwise(path)):
                 day = last_day - timedelta(days=step * (len(path) - 2 - i))
                 moment = min(_at(day, 9 + (i * 2) % 8, rng.choice([4, 18, 32, 42, 55])), now)
                 conn.execute(

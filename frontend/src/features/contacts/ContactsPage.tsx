@@ -98,7 +98,15 @@ export function ContactsPage() {
         }}
         contact={editing}
       />
-      {deleting && <DeleteDialog kind="contact" id={deleting.id} name={deleting.name} open onOpenChange={(o) => !o && setDeleting(null)} />}
+      {deleting && (
+        <DeleteDialog
+          kind="contact"
+          id={deleting.id}
+          name={deleting.name}
+          open
+          onOpenChange={(o) => !o && setDeleting(null)}
+        />
+      )}
     </>
   );
 }

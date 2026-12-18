@@ -1,0 +1,8 @@
+# For scanning the folder, where the git-ignored .env holds your own keys.
+# The scan of git's history doesn't use this, so a committed .env still fails it.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "The git-ignored .env"
+paths = ['''^\.env$''']

@@ -60,7 +60,17 @@ export function Fact({ label, children }: { label: string; children: ReactNode }
 }
 
 /** A panel listing linked records, with its empty state. */
-export function LinkedList({ title, empty, children, count }: { title: string; empty: string; count: number; children: ReactNode }) {
+export function LinkedList({
+  title,
+  empty,
+  children,
+  count,
+}: {
+  title: string;
+  empty: string;
+  count: number;
+  children: ReactNode;
+}) {
   return (
     <section className="panel">
       <h2 className="panel-title">

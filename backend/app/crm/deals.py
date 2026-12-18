@@ -7,13 +7,13 @@ stage-change entry in one transaction.
 
 from datetime import date, datetime
 
-from fastapi import APIRouter, Depends
-from sqlalchemy import Connection, Engine, func, select
+from fastapi import APIRouter
+from sqlalchemy import Connection, func, select
 
 from app.crm.activities import stage_change_entry, timeline
 from app.crm.schemas import DealIn, MoveIn, RecordId, field_error, not_found
 from app.crm.tables import OPEN_STAGES, activities, contacts, deals, organizations
-from app.db import get_engine, now, today, writing
+from app.db import Db, Now, Today, insert_row, writing
 
 router = APIRouter(tags=["deals"])
 
@@ -106,13 +106,15 @@ def renumber(conn: Connection, ids: list[int]) -> None:
 
 
 def check_links(conn: Connection, body: DealIn) -> None:
-    if body.organization_id is not None and conn.execute(
-        select(organizations.c.id).where(organizations.c.id == body.organization_id)
-    ).first() is None:
+    if (
+        body.organization_id is not None
+        and conn.execute(select(organizations.c.id).where(organizations.c.id == body.organization_id)).first() is None
+    ):
         raise field_error("organization_id", "That organization no longer exists")
-    if body.contact_id is not None and conn.execute(
-        select(contacts.c.id).where(contacts.c.id == body.contact_id)
-    ).first() is None:
+    if (
+        body.contact_id is not None
+        and conn.execute(select(contacts.c.id).where(contacts.c.id == body.contact_id)).first() is None
+    ):
         raise field_error("contact_id", "That contact no longer exists")
 
 
@@ -129,27 +131,27 @@ def change_stage(conn: Connection, deal: dict, new_stage: str, position: int, at
 
 
 @router.get("/deals")
-def list_deals(engine: Engine = Depends(get_engine), on: date = Depends(today)) -> list[dict]:
+def list_deals(engine: Db, on: Today) -> list[dict]:
     with engine.connect() as conn:
         return deal_rows(conn, on)
 
 
 @router.post("/deals", status_code=201)
-def create_deal(body: DealIn, engine: Engine = Depends(get_engine), on: date = Depends(today)) -> dict:
+def create_deal(body: DealIn, engine: Db, on: Today) -> dict:
     with writing(engine) as conn:
         check_links(conn, body)
         values = body.model_dump()
         values["probability"] = probability_for(body.stage, body.probability)
         if body.stage in CLOSED_STAGES and body.close_date is None:
             values["close_date"] = on
-        new_id = conn.execute(deals.insert().values(**values, position=0)).inserted_primary_key[0]
+        new_id = insert_row(conn, deals, **values, position=0)
         # Concern 7: a new deal starts at the top of its column.
         renumber(conn, place(column_ids(conn, body.stage), new_id, 0))
         return get_deal(conn, new_id, on)
 
 
 @router.get("/deals/{deal_id}")
-def read_deal(deal_id: RecordId, engine: Engine = Depends(get_engine), on: date = Depends(today)) -> dict:
+def read_deal(deal_id: RecordId, engine: Db, on: Today) -> dict:
     with engine.connect() as conn:
         deal = get_deal(conn, deal_id, on)
         deal["timeline"] = timeline(conn, on, deal_ids=[deal_id])
@@ -160,9 +162,9 @@ def read_deal(deal_id: RecordId, engine: Engine = Depends(get_engine), on: date 
 def update_deal(
     deal_id: RecordId,
     body: DealIn,
-    engine: Engine = Depends(get_engine),
-    on: date = Depends(today),
-    at: datetime = Depends(now),
+    engine: Db,
+    on: Today,
+    at: Now,
 ) -> dict:
     with writing(engine) as conn:
         old = get_deal(conn, deal_id, on)
@@ -187,9 +189,9 @@ def update_deal(
 def move_deal(
     deal_id: RecordId,
     body: MoveIn,
-    engine: Engine = Depends(get_engine),
-    on: date = Depends(today),
-    at: datetime = Depends(now),
+    engine: Db,
+    on: Today,
+    at: Now,
 ) -> list[dict]:
     """Move a card on the board. Returns every deal, in board order, to replace the client's cache."""
     with writing(engine) as conn:
@@ -210,7 +212,7 @@ def move_deal(
 
 
 @router.delete("/deals/{deal_id}", status_code=204)
-def delete_deal(deal_id: RecordId, engine: Engine = Depends(get_engine), on: date = Depends(today)) -> None:
+def delete_deal(deal_id: RecordId, engine: Db, on: Today) -> None:
     with writing(engine) as conn:
         deal = get_deal(conn, deal_id, on)
         conn.execute(deals.delete().where(deals.c.id == deal_id))
@@ -218,7 +220,7 @@ def delete_deal(deal_id: RecordId, engine: Engine = Depends(get_engine), on: dat
 
 
 @router.get("/deals/{deal_id}/delete-impact")
-def deal_delete_impact(deal_id: RecordId, engine: Engine = Depends(get_engine), on: date = Depends(today)) -> dict:
+def deal_delete_impact(deal_id: RecordId, engine: Db, on: Today) -> dict:
     with engine.connect() as conn:
         deal = get_deal(conn, deal_id, on)
         count = conn.execute(

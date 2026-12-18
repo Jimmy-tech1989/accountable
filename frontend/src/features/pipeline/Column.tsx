@@ -8,7 +8,13 @@ import type { Totals } from "./board";
 import { Card } from "./Card";
 import styles from "./Column.module.css";
 
-type Props = { stage: Stage; deals: Deal[]; totals: Totals; onAdd: (stage: Stage) => void; onOpen: (id: number) => void };
+type Props = {
+  stage: Stage;
+  deals: Deal[];
+  totals: Totals;
+  onAdd: (stage: Stage) => void;
+  onOpen: (id: number) => void;
+};
 
 /** One stage, tinted in its color, with its count, value and expected revenue (R32). */
 export function Column({ stage, deals, totals, onAdd, onOpen }: Props) {
@@ -24,7 +30,10 @@ export function Column({ stage, deals, totals, onAdd, onOpen }: Props) {
     >
       <header className={styles.head}>
         <h2 className={styles.name}>
-          {name} <span className="num" data-testid="column-count">{totals.count}</span>
+          {name}{" "}
+          <span className="num" data-testid="column-count">
+            {totals.count}
+          </span>
         </h2>
         <div className={`num ${styles.value}`} data-testid="column-value">
           {money(totals.valueCents)}

@@ -5,6 +5,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 
 from app.crm.tables import activities, contacts, deals, organizations
+from app.db import insert_row
 
 
 def test_foreign_keys_are_on(engine):
@@ -14,7 +15,7 @@ def test_foreign_keys_are_on(engine):
 
 def insert(engine, table, **values):
     with engine.begin() as conn:
-        return conn.execute(table.insert().values(**values)).inserted_primary_key[0]
+        return insert_row(conn, table, **values)
 
 
 def deal_values(**overrides):
@@ -44,14 +45,26 @@ def test_checks_refuse_bad_values(engine, table, values):
 def test_activity_type_check(engine):
     contact_id = insert(engine, contacts, name="C", status="lead")
     with pytest.raises(IntegrityError):
-        insert(engine, activities, type="meeting", contact_id=contact_id, description="x", occurred_at=datetime(2026, 1, 1))
+        insert(
+            engine, activities, type="meeting", contact_id=contact_id, description="x", occurred_at=datetime(2026, 1, 1)
+        )
 
 
 def test_cascades_in_the_database(engine):
     org_id = insert(engine, organizations, name="O")
     contact_id = insert(engine, contacts, name="C", status="lead", organization_id=org_id)
-    deal_id = insert(engine, deals, **deal_values(organization_id=org_id, contact_id=contact_id, close_date=date(2026, 1, 1)))
-    insert(engine, activities, type="note", contact_id=contact_id, deal_id=deal_id, description="x", occurred_at=datetime(2026, 1, 1))
+    deal_id = insert(
+        engine, deals, **deal_values(organization_id=org_id, contact_id=contact_id, close_date=date(2026, 1, 1))
+    )
+    insert(
+        engine,
+        activities,
+        type="note",
+        contact_id=contact_id,
+        deal_id=deal_id,
+        description="x",
+        occurred_at=datetime(2026, 1, 1),
+    )
 
     with engine.begin() as conn:
         conn.execute(organizations.delete())

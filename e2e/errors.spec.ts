@@ -2,7 +2,11 @@ import { apiGet, expect, reseed, test } from "./helpers";
 
 test.beforeAll(reseed);
 
-for (const [path, one] of [["deals", "deal"], ["contacts", "contact"], ["organizations", "organization"]]) {
+for (const [path, one] of [
+  ["deals", "deal"],
+  ["contacts", "contact"],
+  ["organizations", "organization"],
+]) {
   test(`${path}: a failed load says so, and only a missing record is called missing`, async ({ page, allow }) => {
     allow.push(/status of (500|404|422)/, /HTTP (500|404|422)/);
     const [record] = await apiGet<{ id: number }[]>(page, `/${path}`);

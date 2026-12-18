@@ -4,30 +4,24 @@ import {
   createSortedRowModel,
   filterFn_includesString,
   globalFilteringFeature,
+  metaHelper,
   rowSortingFeature,
   sortFn_alphanumeric,
   sortFn_basic,
   sortFn_text,
   tableFeatures,
   useTable,
-  type CellData,
   type ColumnDef,
   type RowData,
-  type TableFeatures,
   type SortingState,
 } from "@tanstack/react-table";
 import { ArrowDown, ArrowUp, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import styles from "./DataTable.module.css";
 
-declare module "@tanstack/react-table" {
-  interface ColumnMeta<in out TFeatures extends TableFeatures, in out TData extends RowData, TValue extends CellData = CellData> {
-    /** Money and counts line up on the right. */
-    align?: "right";
-  }
-}
-
 export const tableFeaturesSet = tableFeatures({
+  /** Money and counts line up on the right. */
+  columnMeta: metaHelper<{ align?: "right" }>(),
   rowSortingFeature,
   columnFilteringFeature,
   globalFilteringFeature,
@@ -37,7 +31,7 @@ export const tableFeaturesSet = tableFeatures({
   sortFns: { alphanumeric: sortFn_alphanumeric, text: sortFn_text, basic: sortFn_basic },
 });
 
-export type Columns<T extends RowData> = ColumnDef<typeof tableFeaturesSet, T, any>[];
+export type Columns<T extends RowData> = ColumnDef<typeof tableFeaturesSet, T>[];
 
 type Props<T extends { id: number; name: string }> = {
   data: T[];
@@ -151,7 +145,12 @@ export function DataTable<T extends { id: number; name: string }>({
                 );
               })}
               <td className={styles.actions} onClick={(e) => e.stopPropagation()}>
-                <button type="button" className="icon-btn" aria-label={`Edit ${row.original.name}`} onClick={() => onEdit(row.original)}>
+                <button
+                  type="button"
+                  className="icon-btn"
+                  aria-label={`Edit ${row.original.name}`}
+                  onClick={() => onEdit(row.original)}
+                >
                   <Pencil size={16} />
                 </button>
                 <button

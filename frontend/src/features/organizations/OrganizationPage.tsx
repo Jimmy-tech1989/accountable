@@ -62,7 +62,13 @@ export function OrganizationPage() {
             )}
             <LinkedList title="Contacts" count={o.contacts.length} empty="No contacts yet. Add one from Contacts.">
               {o.contacts.map((c) => (
-                <LinkedItem key={c.id} to={`/contacts/${c.id}`} name={c.name} meta={c.job_title} end={<StatusTag status={c.status} />} />
+                <LinkedItem
+                  key={c.id}
+                  to={`/contacts/${c.id}`}
+                  name={c.name}
+                  meta={c.job_title}
+                  end={<StatusTag status={c.status} />}
+                />
               ))}
             </LinkedList>
             <LinkedList title="Deals" count={o.deals.length} empty="No deals yet. Add one from the Pipeline.">

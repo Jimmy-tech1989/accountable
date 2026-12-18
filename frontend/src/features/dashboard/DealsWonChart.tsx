@@ -38,7 +38,11 @@ export function DealsWonChart({ months }: { months: Month[] }) {
         {data.map((m, i) => (
           <Cell key={m.month} fill={i === data.length - 1 ? "var(--sea-green)" : "var(--cerulean)"} />
         ))}
-        <LabelList dataKey="won_count" position="top" style={{ fill: "var(--ink-muted)", fontFamily: "var(--font-mono)", fontSize: 11 }} />
+        <LabelList
+          dataKey="won_count"
+          position="top"
+          style={{ fill: "var(--ink-muted)", fontFamily: "var(--font-mono)", fontSize: 11 }}
+        />
       </Bar>
     </BarChart>
   );

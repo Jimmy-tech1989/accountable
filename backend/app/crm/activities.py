@@ -5,12 +5,12 @@
 
 from datetime import date, datetime
 
-from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import Connection, Engine, and_, false, or_, select
+from fastapi import APIRouter, HTTPException
+from sqlalchemy import Connection, and_, false, or_, select
 
 from app.crm.schemas import ActivityIn, DoneIn, RecordId, field_error, not_found
 from app.crm.tables import activities, contacts, deals
-from app.db import get_engine, today, writing
+from app.db import Db, Today, insert_row, writing
 
 router = APIRouter(tags=["activities"])
 
@@ -63,13 +63,12 @@ def get_activity(conn: Connection, activity_id: int, on: date) -> dict:
 
 
 def check_links(conn: Connection, body: ActivityIn) -> None:
-    if body.contact_id is not None and conn.execute(
-        select(contacts.c.id).where(contacts.c.id == body.contact_id)
-    ).first() is None:
+    if (
+        body.contact_id is not None
+        and conn.execute(select(contacts.c.id).where(contacts.c.id == body.contact_id)).first() is None
+    ):
         raise field_error("contact_id", "That contact no longer exists")
-    if body.deal_id is not None and conn.execute(
-        select(deals.c.id).where(deals.c.id == body.deal_id)
-    ).first() is None:
+    if body.deal_id is not None and conn.execute(select(deals.c.id).where(deals.c.id == body.deal_id)).first() is None:
         raise field_error("deal_id", "That deal no longer exists")
 
 
@@ -95,10 +94,10 @@ def stage_change_entry(conn: Connection, deal_id: int, old: str, new: str, at: d
 
 @router.get("/activities")
 def list_activities(
+    engine: Db,
+    on: Today,
     contact_id: RecordId | None = None,
     deal_id: RecordId | None = None,
-    engine: Engine = Depends(get_engine),
-    on: date = Depends(today),
 ) -> list[dict]:
     query = activity_query()
     conditions = []
@@ -115,12 +114,12 @@ def list_activities(
 @router.post("/activities", status_code=201)
 def create_activity(
     body: ActivityIn,
-    engine: Engine = Depends(get_engine),
-    on: date = Depends(today),
+    engine: Db,
+    on: Today,
 ) -> dict:
     with writing(engine) as conn:
         check_links(conn, body)
-        new_id = conn.execute(activities.insert().values(**body.model_dump())).inserted_primary_key[0]
+        new_id = insert_row(conn, activities, **body.model_dump())
         return get_activity(conn, new_id, on)
 
 
@@ -128,8 +127,8 @@ def create_activity(
 def update_activity(
     activity_id: RecordId,
     body: ActivityIn,
-    engine: Engine = Depends(get_engine),
-    on: date = Depends(today),
+    engine: Db,
+    on: Today,
 ) -> dict:
     with writing(engine) as conn:
         editable(conn, activity_id)
@@ -139,7 +138,7 @@ def update_activity(
 
 
 @router.delete("/activities/{activity_id}", status_code=204)
-def delete_activity(activity_id: RecordId, engine: Engine = Depends(get_engine)) -> None:
+def delete_activity(activity_id: RecordId, engine: Db) -> None:
     with writing(engine) as conn:
         editable(conn, activity_id)
         conn.execute(activities.delete().where(activities.c.id == activity_id))
@@ -149,8 +148,8 @@ def delete_activity(activity_id: RecordId, engine: Engine = Depends(get_engine))
 def set_done(
     activity_id: RecordId,
     body: DoneIn,
-    engine: Engine = Depends(get_engine),
-    on: date = Depends(today),
+    engine: Db,
+    on: Today,
 ) -> dict:
     with writing(engine) as conn:
         editable(conn, activity_id)

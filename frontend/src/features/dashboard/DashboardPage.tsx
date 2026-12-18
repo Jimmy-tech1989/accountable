@@ -8,7 +8,19 @@ import { RecentActivity } from "./RecentActivity";
 import { RevenueChart } from "./RevenueChart";
 import styles from "./DashboardPage.module.css";
 
-function Figure({ label, cents, count, alert, testId }: { label: string; cents?: number; count?: number; alert?: boolean; testId: string }) {
+function Figure({
+  label,
+  cents,
+  count,
+  alert,
+  testId,
+}: {
+  label: string;
+  cents?: number;
+  count?: number;
+  alert?: boolean;
+  testId: string;
+}) {
   return (
     <div className={alert ? `${styles.figure} ${styles.alert}` : styles.figure}>
       <div className={styles.figureLabel}>{label}</div>
@@ -48,7 +60,12 @@ export function DashboardPage() {
             <Figure label="Expected revenue" cents={h.open_expected_cents} testId="fig-open-expected" />
             <Figure label={`Won in ${month}`} cents={h.won_this_month_cents} testId="fig-won-month" />
             <Figure label={`Deals won in ${month}`} count={h.won_this_month_count} testId="fig-won-count" />
-            <Figure label="Overdue follow-ups" count={h.overdue_count} alert={h.overdue_count > 0} testId="fig-overdue" />
+            <Figure
+              label="Overdue follow-ups"
+              count={h.overdue_count}
+              alert={h.overdue_count > 0}
+              testId="fig-overdue"
+            />
             <Figure label="Won in 12 months" cents={h.won_12_months_cents} testId="fig-won-12" />
           </div>
         </div>
@@ -62,17 +79,23 @@ export function DashboardPage() {
 
       <div className={styles.row3}>
         <section className="panel" aria-labelledby="won-title">
-          <h2 id="won-title" className="panel-title">Deals won</h2>
+          <h2 id="won-title" className="panel-title">
+            Deals won
+          </h2>
           <p className={`panel-sub ${styles.sub}`}>Per month, last 12 months</p>
           <DealsWonChart months={d.months} />
         </section>
         <section className="panel" aria-labelledby="pipe-title">
-          <h2 id="pipe-title" className="panel-title">Open pipeline by stage</h2>
+          <h2 id="pipe-title" className="panel-title">
+            Open pipeline by stage
+          </h2>
           <p className={`panel-sub ${styles.sub}`}>Value, and expected revenue in the darker part, USD</p>
           <PipelineBars stages={d.pipeline} />
         </section>
         <section className="panel" aria-labelledby="funnel-title">
-          <h2 id="funnel-title" className="panel-title">Sales funnel</h2>
+          <h2 id="funnel-title" className="panel-title">
+            Sales funnel
+          </h2>
           <p className={`panel-sub ${styles.sub}`}>Value reaching each stage, USD</p>
           <Funnel stages={d.funnel} />
         </section>
@@ -80,14 +103,18 @@ export function DashboardPage() {
 
       <div className={styles.row2}>
         <section className={`panel ${styles.followUps}`} aria-labelledby="fu-title">
-          <h2 id="fu-title" className="panel-title">Follow-ups</h2>
+          <h2 id="fu-title" className="panel-title">
+            Follow-ups
+          </h2>
           <p className={`panel-sub ${styles.sub}`}>
             {overdue} overdue, {upcoming} coming up
           </p>
           <FollowUps overdue={d.follow_ups.overdue} upcoming={d.follow_ups.upcoming} />
         </section>
         <section className="panel" aria-labelledby="recent-title">
-          <h2 id="recent-title" className="panel-title">Recent activity</h2>
+          <h2 id="recent-title" className="panel-title">
+            Recent activity
+          </h2>
           <p className={`panel-sub ${styles.sub}`}>Across all contacts and deals</p>
           <RecentActivity entries={d.recent} />
         </section>

@@ -5,8 +5,8 @@ from datetime import timedelta
 import pytest
 from sqlalchemy import select
 
-from app.crm.tables import activities, contacts, deals, organizations
 from app import seed as seed_module
+from app.crm.tables import activities, contacts, deals, organizations
 from app.seed import seed
 from tests.conftest import NOW, TODAY
 

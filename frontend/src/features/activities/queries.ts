@@ -26,7 +26,8 @@ export function useSaveActivity() {
 export function useSetDone() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, done }: { id: number; done: boolean }) => api.patch<Activity>(`/activities/${id}/done`, { done }),
+    mutationFn: ({ id, done }: { id: number; done: boolean }) =>
+      api.patch<Activity>(`/activities/${id}/done`, { done }),
     onSuccess: (activity) => {
       toast(activity.done ? "Follow-up done" : "Follow-up open again");
       return queryClient.invalidateQueries();

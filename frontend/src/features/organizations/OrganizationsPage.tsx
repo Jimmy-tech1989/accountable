@@ -50,7 +50,10 @@ export function OrganizationsPage() {
 
   return (
     <>
-      <PageHeader title="Organizations" sub={organizations.data ? `${count} ${count === 1 ? "organization" : "organizations"}` : " "} />
+      <PageHeader
+        title="Organizations"
+        sub={organizations.data ? `${count} ${count === 1 ? "organization" : "organizations"}` : " "}
+      />
       <DataTable
         data={organizations.data ?? NONE}
         columns={columns}
@@ -75,7 +78,13 @@ export function OrganizationsPage() {
         organization={editing}
       />
       {deleting && (
-        <DeleteDialog kind="organization" id={deleting.id} name={deleting.name} open onOpenChange={(o) => !o && setDeleting(null)} />
+        <DeleteDialog
+          kind="organization"
+          id={deleting.id}
+          name={deleting.name}
+          open
+          onOpenChange={(o) => !o && setDeleting(null)}
+        />
       )}
     </>
   );

@@ -24,7 +24,10 @@ export function PipelineBars({ stages }: { stages: DashboardData["pipeline"] }) 
               title={`${name}: ${s.count} deals, ${money(s.value_cents)} USD, expected ${moneyRounded(s.expected_cents)} USD`}
             >
               <div className={styles.value} style={{ width: `${(s.value_cents / max) * 100}%`, background: color }} />
-              <div className={styles.expected} style={{ width: `${(s.expected_cents / max) * 100}%`, background: color }} />
+              <div
+                className={styles.expected}
+                style={{ width: `${(s.expected_cents / max) * 100}%`, background: color }}
+              />
               <div className={`num ${styles.label}`}>{money(s.value_cents)}</div>
             </div>
           </li>

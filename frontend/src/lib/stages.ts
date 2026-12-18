@@ -26,12 +26,32 @@ export const USUAL_PROBABILITY: Record<Stage, number> = {
 
 /** Each stage's color as a CSS variable. Open stages follow the brand order; Won is Midnight, Lost Raspberry. */
 export const STAGE_COLORS: Record<Stage, { solid: string; tint: string; text: string; onSolid: string }> = {
-  new: { solid: "var(--sea-green)", tint: "var(--sea-green-tint)", text: "var(--sea-green-ink)", onSolid: "var(--ink)" },
-  qualified: { solid: "var(--marigold)", tint: "var(--marigold-tint)", text: "var(--marigold-ink)", onSolid: "var(--ink)" },
+  new: {
+    solid: "var(--sea-green)",
+    tint: "var(--sea-green-tint)",
+    text: "var(--sea-green-ink)",
+    onSolid: "var(--ink)",
+  },
+  qualified: {
+    solid: "var(--marigold)",
+    tint: "var(--marigold-tint)",
+    text: "var(--marigold-ink)",
+    onSolid: "var(--ink)",
+  },
   proposal: { solid: "var(--coral)", tint: "var(--coral-tint)", text: "var(--coral-ink)", onSolid: "var(--ink)" },
-  negotiation: { solid: "var(--cerulean)", tint: "var(--cerulean-tint)", text: "var(--cerulean-ink)", onSolid: "var(--white)" },
+  negotiation: {
+    solid: "var(--cerulean)",
+    tint: "var(--cerulean-tint)",
+    text: "var(--cerulean-ink)",
+    onSolid: "var(--white)",
+  },
   won: { solid: "var(--ink)", tint: "var(--ink-tint)", text: "var(--ink)", onSolid: "var(--white)" },
-  lost: { solid: "var(--raspberry)", tint: "var(--raspberry-tint)", text: "var(--raspberry-ink)", onSolid: "var(--white)" },
+  lost: {
+    solid: "var(--raspberry)",
+    tint: "var(--raspberry-tint)",
+    text: "var(--raspberry-ink)",
+    onSolid: "var(--white)",
+  },
 };
 
 export const STATUSES = ["lead", "qualified", "customer"] as const;

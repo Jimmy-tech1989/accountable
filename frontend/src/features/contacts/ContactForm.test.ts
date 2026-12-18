@@ -1,6 +1,13 @@
 import { contactSchema, toContactBody, type ContactValues } from "./ContactForm";
 
-const valid: ContactValues = { name: "Ada Lane", email: "", phone: "", job_title: "", organization_id: "", status: "lead" };
+const valid: ContactValues = {
+  name: "Ada Lane",
+  email: "",
+  phone: "",
+  job_title: "",
+  organization_id: "",
+  status: "lead",
+};
 
 function errors(values: Partial<ContactValues> | Record<string, unknown>) {
   const result = contactSchema.safeParse({ ...valid, ...values });

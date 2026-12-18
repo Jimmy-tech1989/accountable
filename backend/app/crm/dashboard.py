@@ -2,13 +2,13 @@
 
 from datetime import date
 
-from fastapi import APIRouter, Depends
-from sqlalchemy import Engine
+from fastapi import APIRouter
 
-from app.crm.activities import activity_query, to_dict as activity_dict
+from app.crm.activities import activity_query
+from app.crm.activities import to_dict as activity_dict
 from app.crm.deals import deal_rows, expected_cents
 from app.crm.tables import OPEN_STAGES, STAGES, activities
-from app.db import get_engine, today
+from app.db import Db, Today
 
 router = APIRouter(tags=["dashboard"])
 
@@ -32,7 +32,9 @@ def won_by_month(deals: list[dict], on: date) -> list[dict]:
         won = [
             d
             for d in deals
-            if d["stage"] == "won" and d["close_date"] and (d["close_date"].year, d["close_date"].month) == (year, month)
+            if d["stage"] == "won"
+            and d["close_date"]
+            and (d["close_date"].year, d["close_date"].month) == (year, month)
         ]
         rows.append(
             {
@@ -78,9 +80,7 @@ def funnel(deals: list[dict]) -> list[dict]:
     """R39 and concern 3: each open or Won deal counts in its stage and every stage before it; Lost is left out."""
     rows = []
     for stage in FUNNEL_STAGES:
-        reached = [
-            d for d in deals if d["stage"] != "lost" and STAGES.index(d["stage"]) >= STAGES.index(stage)
-        ]
+        reached = [d for d in deals if d["stage"] != "lost" and STAGES.index(d["stage"]) >= STAGES.index(stage)]
         rows.append({"stage": stage, "count": len(reached), "value_cents": sum(d["value_cents"] for d in reached)})
     return rows
 
@@ -101,7 +101,7 @@ def follow_ups(entries: list[dict]) -> dict:
 
 
 @router.get("/dashboard")
-def dashboard(engine: Engine = Depends(get_engine), on: date = Depends(today)) -> dict:
+def dashboard(engine: Db, on: Today) -> dict:
     with engine.connect() as conn:
         deals = deal_rows(conn, on)
         recent = [activity_dict(r, on) for r in conn.execute(activity_query().limit(10))]

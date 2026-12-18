@@ -3,7 +3,7 @@
 import math
 import re
 from datetime import date, datetime
-from typing import Annotated, Literal
+from typing import Annotated, Literal, LiteralString
 
 from fastapi import HTTPException
 from pydantic import AfterValidator, BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
@@ -14,7 +14,7 @@ Status = Literal["lead", "qualified", "customer"]
 EntryType = Literal["note", "call", "email"]
 
 # A website is a domain with at least one dot, with or without http(s)://, and an optional path.
-WEBSITE = re.compile(r"^(https?://)?([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}(:\d+)?(/\S*)?$", re.I)
+WEBSITE = re.compile(r"^(https?://)?([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}(:\d+)?(/\S*)?$", re.IGNORECASE)
 
 # $10 billion: far above any real deal, and low enough that totals stay exact in SQLite and the browser.
 MAX_VALUE_CENTS = 1_000_000_000_000
@@ -40,7 +40,7 @@ def _clean(value):
     return value
 
 
-def _required(label: str):
+def _required(label: LiteralString):
     def check(value):
         value = _clean(value)
         if value is None:

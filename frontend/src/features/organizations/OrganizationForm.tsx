@@ -1,5 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -39,18 +39,19 @@ type Props = {
   onSaved?: (org: Organization) => void;
 };
 
-export function OrganizationForm({ open, onOpenChange, organization, onSaved }: Props) {
+/** Mounted only while it's open, so it starts afresh each time. */
+export function OrganizationForm({ open, ...props }: Props) {
+  return open ? <OrganizationFormDialog {...props} /> : null;
+}
+
+function OrganizationFormDialog({ onOpenChange, organization, onSaved }: Omit<Props, "open">) {
   const save = useSaveOrganization();
   const [formError, setFormError] = useState<string | null>(null);
-  const form = useForm<OrganizationValues>({ resolver: zodResolver(organizationSchema), defaultValues: initial(organization) });
-  const { register, handleSubmit, reset, setError, formState } = form;
-
-  useEffect(() => {
-    if (open) {
-      reset(initial(organization));
-      setFormError(null);
-    }
-  }, [open, organization, reset]);
+  const form = useForm<OrganizationValues>({
+    resolver: zodResolver(organizationSchema),
+    defaultValues: initial(organization),
+  });
+  const { register, handleSubmit, setError, setFocus, formState } = form;
 
   const onSubmit = handleSubmit(async (values) => {
     try {
@@ -65,16 +66,21 @@ export function OrganizationForm({ open, onOpenChange, organization, onSaved }: 
 
   return (
     <FormDialog
-      open={open}
       onOpenChange={onOpenChange}
       title={organization ? "Edit organization" : "Add organization"}
+      focusFirstField={() => setFocus("name")}
       onSubmit={onSubmit}
       submitting={save.isPending}
       formError={formError}
     >
-      <TextField className="wide" label="Name" autoFocus error={formState.errors.name?.message} {...register("name")} />
+      <TextField className="wide" label="Name" error={formState.errors.name?.message} {...register("name")} />
       <TextField label="Industry" error={formState.errors.industry?.message} {...register("industry")} />
-      <TextField label="Website" placeholder="example.com" error={formState.errors.website?.message} {...register("website")} />
+      <TextField
+        label="Website"
+        placeholder="example.com"
+        error={formState.errors.website?.message}
+        {...register("website")}
+      />
       <TextAreaField className="wide" label="Notes" error={formState.errors.notes?.message} {...register("notes")} />
     </FormDialog>
   );

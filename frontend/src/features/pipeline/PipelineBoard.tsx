@@ -19,7 +19,16 @@ import { useMemo, useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 import { STAGES, type Stage } from "../../lib/stages";
 import type { Deal } from "../../types";
-import { applyColumns, columnTotals, findColumn, moveInColumns, openTotals, toColumns, type Columns, type Totals } from "./board";
+import {
+  applyColumns,
+  columnTotals,
+  findColumn,
+  moveInColumns,
+  openTotals,
+  toColumns,
+  type Columns,
+  type Totals,
+} from "./board";
 import { CardBody } from "./Card";
 import { Column } from "./Column";
 import styles from "./PipelineBoard.module.css";
@@ -32,7 +41,9 @@ function nearestCard(args: Parameters<CollisionDetection>[0], stage: UniqueIdent
   const cards = args.droppableContainers.flatMap((container) => {
     const rect = args.droppableRects.get(container.id);
     if (!rect || container.data.current?.sortable?.containerId !== stage) return [];
-    return [{ id: container.id, data: { droppableContainer: container, value: Math.max(rect.top - y, y - rect.bottom, 0) } }];
+    return [
+      { id: container.id, data: { droppableContainer: container, value: Math.max(rect.top - y, y - rect.bottom, 0) } },
+    ];
   });
   if (cards.length === 0) return undefined;
   return cards.sort((a, b) => a.data.value - b.data.value).slice(0, 1);

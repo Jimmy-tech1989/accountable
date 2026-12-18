@@ -54,7 +54,9 @@ export function DealPage() {
             <Fact label="Expected revenue">
               <span className="num">{moneyRounded(d.expected_cents)} USD</span>
             </Fact>
-            <Fact label="Close date">{d.close_date ? <span className="num">{formatDate(d.close_date)}</span> : notSet}</Fact>
+            <Fact label="Close date">
+              {d.close_date ? <span className="num">{formatDate(d.close_date)}</span> : notSet}
+            </Fact>
           </>
         }
         left={
@@ -62,7 +64,11 @@ export function DealPage() {
             <h2 className="panel-title">Details</h2>
             <dl className={styles.details}>
               <Detail label="Organization">
-                {d.organization_id ? <Link to={`/organizations/${d.organization_id}`}>{d.organization_name}</Link> : notSet}
+                {d.organization_id ? (
+                  <Link to={`/organizations/${d.organization_id}`}>{d.organization_name}</Link>
+                ) : (
+                  notSet
+                )}
               </Detail>
               <Detail label="Main contact">
                 {d.contact_id ? <Link to={`/contacts/${d.contact_id}`}>{d.contact_name}</Link> : notSet}
@@ -81,13 +87,24 @@ export function DealPage() {
           <section className="panel">
             <h2 className="panel-title">Timeline</h2>
             <p className="panel-sub">Newest first, with each change of stage</p>
-            <Timeline entries={d.timeline} on={{ dealId: d.id }} empty="Nothing logged yet. Use Log activity to add a call, email or note." />
+            <Timeline
+              entries={d.timeline}
+              on={{ dealId: d.id }}
+              empty="Nothing logged yet. Use Log activity to add a call, email or note."
+            />
           </section>
         }
       />
       <DealForm open={editing} onOpenChange={setEditing} deal={d} />
       <ActivityForm open={logging} onOpenChange={setLogging} preset={{ dealId: d.id }} />
-      <DeleteDialog kind="deal" id={d.id} name={d.name} open={deleting} onOpenChange={setDeleting} onDeleted={() => navigate("/deals")} />
+      <DeleteDialog
+        kind="deal"
+        id={d.id}
+        name={d.name}
+        open={deleting}
+        onOpenChange={setDeleting}
+        onDeleted={() => navigate("/deals")}
+      />
     </>
   );
 }

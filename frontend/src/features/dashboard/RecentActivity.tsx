@@ -6,11 +6,17 @@ import styles from "./RecentActivity.module.css";
 
 /** R40: the 10 latest activities of every type, each linking to its contact or deal. */
 export function RecentActivity({ entries }: { entries: Activity[] }) {
-  if (entries.length === 0) return <p className={styles.empty}>Nothing logged yet. Log an activity from a contact or deal.</p>;
+  if (entries.length === 0)
+    return <p className={styles.empty}>Nothing logged yet. Log an activity from a contact or deal.</p>;
   return (
     <ol className={styles.list}>
       {entries.map((a) => (
-        <li key={a.id} className={styles.entry} style={{ ["--dot" as string]: TYPE_COLORS[a.type] }} data-testid="recent-activity">
+        <li
+          key={a.id}
+          className={styles.entry}
+          style={{ ["--dot" as string]: TYPE_COLORS[a.type] }}
+          data-testid="recent-activity"
+        >
           <div>
             <span className="visually-hidden">{TYPE_NAMES[a.type]}: </span>
             {a.description}

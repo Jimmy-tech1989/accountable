@@ -1,15 +1,13 @@
 """Contacts: the people we deal with, at lead, qualified or customer status."""
 
-from datetime import date
-
-from fastapi import APIRouter, Depends
-from sqlalchemy import Connection, Engine, func, select
+from fastapi import APIRouter
+from sqlalchemy import Connection, func, select
 
 from app.crm.activities import timeline
 from app.crm.deals import deal_rows
 from app.crm.schemas import ContactIn, RecordId, Status, field_error, not_found
 from app.crm.tables import activities, contacts, deals, organizations
-from app.db import get_engine, today, writing
+from app.db import Db, Today, insert_row, writing
 
 router = APIRouter(tags=["contacts"])
 
@@ -44,28 +42,29 @@ def get_contact(conn: Connection, contact_id: int) -> dict:
 
 
 def check_links(conn: Connection, body: ContactIn) -> None:
-    if body.organization_id is not None and conn.execute(
-        select(organizations.c.id).where(organizations.c.id == body.organization_id)
-    ).first() is None:
+    if (
+        body.organization_id is not None
+        and conn.execute(select(organizations.c.id).where(organizations.c.id == body.organization_id)).first() is None
+    ):
         raise field_error("organization_id", "That organization no longer exists")
 
 
 @router.get("/contacts")
-def list_contacts(status: Status | None = None, engine: Engine = Depends(get_engine)) -> list[dict]:
+def list_contacts(engine: Db, status: Status | None = None) -> list[dict]:
     with engine.connect() as conn:
         return contact_rows(conn, contacts.c.status == status if status else None)
 
 
 @router.post("/contacts", status_code=201)
-def create_contact(body: ContactIn, engine: Engine = Depends(get_engine)) -> dict:
+def create_contact(body: ContactIn, engine: Db) -> dict:
     with writing(engine) as conn:
         check_links(conn, body)
-        new_id = conn.execute(contacts.insert().values(**body.model_dump())).inserted_primary_key[0]
+        new_id = insert_row(conn, contacts, **body.model_dump())
         return get_contact(conn, new_id)
 
 
 @router.get("/contacts/{contact_id}")
-def read_contact(contact_id: RecordId, engine: Engine = Depends(get_engine), on: date = Depends(today)) -> dict:
+def read_contact(contact_id: RecordId, engine: Db, on: Today) -> dict:
     with engine.connect() as conn:
         contact = get_contact(conn, contact_id)
         contact["deals"] = deal_rows(conn, on, deals.c.contact_id == contact_id)
@@ -74,7 +73,7 @@ def read_contact(contact_id: RecordId, engine: Engine = Depends(get_engine), on:
 
 
 @router.put("/contacts/{contact_id}")
-def update_contact(contact_id: RecordId, body: ContactIn, engine: Engine = Depends(get_engine)) -> dict:
+def update_contact(contact_id: RecordId, body: ContactIn, engine: Db) -> dict:
     with writing(engine) as conn:
         get_contact(conn, contact_id)
         check_links(conn, body)
@@ -83,7 +82,7 @@ def update_contact(contact_id: RecordId, body: ContactIn, engine: Engine = Depen
 
 
 @router.delete("/contacts/{contact_id}", status_code=204)
-def delete_contact(contact_id: RecordId, engine: Engine = Depends(get_engine)) -> None:
+def delete_contact(contact_id: RecordId, engine: Db) -> None:
     # The database deletes the contact's activities and clears it as main contact (R19).
     with writing(engine) as conn:
         get_contact(conn, contact_id)
@@ -91,7 +90,7 @@ def delete_contact(contact_id: RecordId, engine: Engine = Depends(get_engine)) -
 
 
 @router.get("/contacts/{contact_id}/delete-impact")
-def contact_delete_impact(contact_id: RecordId, engine: Engine = Depends(get_engine)) -> dict:
+def contact_delete_impact(contact_id: RecordId, engine: Db) -> dict:
     with engine.connect() as conn:
         contact = get_contact(conn, contact_id)
 
