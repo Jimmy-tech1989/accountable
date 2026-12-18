@@ -1,6 +1,7 @@
 import {
   closestCorners,
   pointerWithin,
+  type Collision,
   type CollisionDetection,
   DndContext,
   DragOverlay,
@@ -25,15 +26,29 @@ import styles from "./PipelineBoard.module.css";
 
 const isStage = (id: UniqueIdentifier): id is Stage => STAGES.includes(id as Stage);
 
+/** The card in a column that's nearest to the pointer, up or down; undefined when the column is empty. */
+function nearestCard(args: Parameters<CollisionDetection>[0], stage: UniqueIdentifier): Collision[] | undefined {
+  const y = args.pointerCoordinates?.y ?? 0;
+  const cards = args.droppableContainers.flatMap((container) => {
+    const rect = args.droppableRects.get(container.id);
+    if (!rect || container.data.current?.sortable?.containerId !== stage) return [];
+    return [{ id: container.id, data: { droppableContainer: container, value: Math.max(rect.top - y, y - rect.bottom, 0) } }];
+  });
+  if (cards.length === 0) return undefined;
+  return cards.sort((a, b) => a.data.value - b.data.value).slice(0, 1);
+}
+
 /**
- * The card under the pointer wins, then the column under it, so a card lands where it's dropped
- * even when cards differ in height. Away from the pointer (the keyboard), the nearest corners decide.
+ * The card under the pointer wins, so a card lands where it's dropped even when cards differ in
+ * height. Elsewhere in a column (below the last card, over the header, between cards) the card
+ * nearest in height to the pointer wins, or the column itself when it's empty. Away from the
+ * pointer (the keyboard), the nearest corners decide.
  */
 const collision: CollisionDetection = (args) => {
   const under = pointerWithin(args);
   const cards = under.filter((c) => !isStage(c.id));
   if (cards.length > 0) return cards;
-  if (under.length > 0) return under;
+  if (under.length > 0) return nearestCard(args, under[0].id) ?? under;
   return closestCorners(args);
 };
 

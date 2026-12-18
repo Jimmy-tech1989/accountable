@@ -11,7 +11,7 @@ from sqlalchemy import Engine
 
 from app.crm.deals import USUAL_PROBABILITY
 from app.crm.tables import STAGES, activities, contacts, deals, organizations
-from app.db import db_path, get_engine, metadata
+from app.db import db_path, get_engine, metadata, writing
 
 ORGANIZATIONS = [
     ("Harbor Freightways", "Logistics", "harborfreightways.com", "Regional haulier, 140 trucks. Runs its own depots."),
@@ -218,7 +218,7 @@ def seed(engine: Engine, on: date | None = None, now: datetime | None = None) ->
     now = now or datetime.now().replace(microsecond=0)
     rng = random.Random(7)
 
-    with engine.begin() as conn:
+    with writing(engine) as conn:
         metadata.drop_all(conn)
         metadata.create_all(conn)
 

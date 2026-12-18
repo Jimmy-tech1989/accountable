@@ -4,7 +4,7 @@ import { DeleteDialog } from "../../components/DeleteDialog";
 import { Fact, LinkedItem, LinkedList, RecordLayout } from "../../components/RecordLayout";
 import { LateTag, StageBadge, StatusTag } from "../../components/Tags";
 import { money, moneyUsd } from "../../lib/format";
-import { NotFound } from "../../NotFound";
+import { isMissing, RecordFallback } from "../../NotFound";
 import { Timeline } from "../activities/Timeline";
 import { OrganizationForm } from "./OrganizationForm";
 import { useOrganization } from "./queries";
@@ -21,8 +21,7 @@ export function OrganizationPage() {
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
-  if (org.isError) return <NotFound what="organization" />;
-  if (!org.data) return <p className="muted">Loading</p>;
+  if (!org.data || isMissing(org.error)) return <RecordFallback what="organization" error={org.error} />;
   const o = org.data;
 
   return (

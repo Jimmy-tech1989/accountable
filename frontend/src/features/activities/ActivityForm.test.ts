@@ -56,3 +56,16 @@ test("from a contact, the deal picker lists that contact's deals first", () => {
   expect(dealGroups[0]).toEqual({ label: "Ada's deals", options: [{ value: "2", label: "Hers" }] });
   expect(dealGroups[1].options).toEqual([{ value: "1", label: "Not hers" }]);
 });
+
+test("an untouched time keeps its seconds, so the entry sorts after what came just before it", () => {
+  const stamp = "2026-12-17T09:05:42";
+  expect(toActivityBody(base, stamp).occurred_at).toBe(stamp);
+  expect(toActivityBody({ ...base, time: "08:30" }, stamp).occurred_at).toBe("2026-12-17T08:30:00");
+  expect(toActivityBody({ ...base, date: "2026-12-16" }, stamp).occurred_at).toBe("2026-12-16T09:05:00");
+});
+
+test("a cleared time means the moment the form started with, not midnight (concern 4)", () => {
+  const stamp = "2026-12-17T09:05:42";
+  expect(toActivityBody({ ...base, time: "" }, stamp).occurred_at).toBe(stamp);
+  expect(toActivityBody({ ...base, date: "2026-12-16", time: "" }, stamp).occurred_at).toBe("2026-12-16T09:05:00");
+});

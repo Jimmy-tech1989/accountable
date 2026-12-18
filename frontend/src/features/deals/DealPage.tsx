@@ -5,7 +5,7 @@ import { DeleteDialog } from "../../components/DeleteDialog";
 import { Fact, RecordLayout } from "../../components/RecordLayout";
 import { LateTag, StageBadge } from "../../components/Tags";
 import { formatDate, moneyRounded, moneyUsd, percent } from "../../lib/format";
-import { NotFound } from "../../NotFound";
+import { isMissing, RecordFallback } from "../../NotFound";
 import { ActivityForm } from "../activities/ActivityForm";
 import { Timeline } from "../activities/Timeline";
 import { DealForm } from "./DealForm";
@@ -20,8 +20,7 @@ export function DealPage() {
   const [deleting, setDeleting] = useState(false);
   const [logging, setLogging] = useState(false);
 
-  if (deal.isError) return <NotFound what="deal" />;
-  if (!deal.data) return <p className="muted">Loading</p>;
+  if (!deal.data || isMissing(deal.error)) return <RecordFallback what="deal" error={deal.error} />;
   const d = deal.data;
   const notSet = <span className="muted">Not set</span>;
 

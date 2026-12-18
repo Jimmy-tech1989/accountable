@@ -81,6 +81,7 @@ export function ContactsPage() {
         }
         addLabel="Add contact"
         loading={contacts.isPending}
+        failed={contacts.isError && !contacts.data}
         toolbar={filters}
         onAdd={() => setAdding(true)}
         onOpen={(c) => navigate(`/contacts/${c.id}`)}

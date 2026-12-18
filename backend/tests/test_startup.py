@@ -3,7 +3,7 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from app import db
+from app import db, seed
 from app.main import app
 
 
@@ -33,6 +33,25 @@ def test_existing_database_is_left_alone(db_file):
         names = [o["name"] for o in client.get("/api/organizations").json()]
         assert org["name"] in names
         assert len(names) == before
+
+
+def test_a_failed_first_start_is_seeded_by_the_next_one(db_file, monkeypatch):
+    with monkeypatch.context() as patch:
+        patch.setattr(seed, "CONTACTS", [*seed.CONTACTS[:3], None])
+        with pytest.raises(TypeError), TestClient(app):
+            pass
+    db.reset_engine()
+    with TestClient(app) as client:
+        assert len(client.get("/api/contacts").json()) == len(seed.CONTACTS)
+
+
+def test_emptied_database_is_not_seeded_again(db_file):
+    with TestClient(app) as client:
+        for org in client.get("/api/organizations").json():
+            client.delete(f"/api/organizations/{org['id']}")
+    db.reset_engine()
+    with TestClient(app) as client:
+        assert client.get("/api/organizations").json() == []
 
 
 def test_relative_path_is_taken_from_repo_root(monkeypatch):

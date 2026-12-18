@@ -1,11 +1,12 @@
 """Request and response models. Validation rules follow R16, with plain-word messages."""
 
+import math
 import re
 from datetime import date, datetime
-from typing import Literal
+from typing import Annotated, Literal
 
 from fastapi import HTTPException
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
 from pydantic_core import PydanticCustomError
 
 Stage = Literal["new", "qualified", "proposal", "negotiation", "won", "lost"]
@@ -14,6 +15,21 @@ EntryType = Literal["note", "call", "email"]
 
 # A website is a domain with at least one dot, with or without http(s)://, and an optional path.
 WEBSITE = re.compile(r"^(https?://)?([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}(:\d+)?(/\S*)?$", re.I)
+
+# $10 billion: far above any real deal, and low enough that totals stay exact in SQLite and the browser.
+MAX_VALUE_CENTS = 1_000_000_000_000
+
+# SQLite's largest integer. A bigger number can't be a record, and SQLite would raise an error on it.
+MAX_ID = 2**63 - 1
+
+
+def _record_id(value: int) -> int:
+    if not 0 <= value <= MAX_ID:
+        raise PydanticCustomError("record_id", "That is not a record number")
+    return value
+
+
+RecordId = Annotated[int, AfterValidator(_record_id)]
 
 
 def _clean(value):
@@ -66,7 +82,7 @@ class ContactIn(In):
     email: EmailStr | None = None
     phone: str | None = None
     job_title: str | None = None
-    organization_id: int | None = None
+    organization_id: RecordId | None = None
     status: Status = "lead"
 
     _name = field_validator("name", mode="before")(_required("Name"))
@@ -94,8 +110,8 @@ class ContactIn(In):
 
 class DealIn(In):
     name: str
-    organization_id: int | None = None
-    contact_id: int | None = None
+    organization_id: RecordId | None = None
+    contact_id: RecordId | None = None
     stage: Stage
     value_cents: int
     # Left out (None) means the stage's usual probability (R11, concern 6).
@@ -124,10 +140,16 @@ class DealIn(In):
             raise PydanticCustomError("value", "Value must be a number")
         try:
             number = float(value)
+        except OverflowError:
+            number = math.inf
         except ValueError:
+            raise PydanticCustomError("value", "Value must be a number")
+        if math.isnan(number):
             raise PydanticCustomError("value", "Value must be a number")
         if number < 0:
             raise PydanticCustomError("value", "Value must be zero or more")
+        if number > MAX_VALUE_CENTS:
+            raise PydanticCustomError("value", "Value must be $10 billion or less")
         if number != int(number):
             raise PydanticCustomError("value", "Value must be in whole cents")
         return int(number)
@@ -162,8 +184,8 @@ class MoveIn(In):
 
 class ActivityIn(In):
     type: EntryType
-    contact_id: int | None = None
-    deal_id: int | None = None
+    contact_id: RecordId | None = None
+    deal_id: RecordId | None = None
     description: str
     occurred_at: datetime
     follow_up_date: date | None = None

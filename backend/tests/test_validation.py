@@ -56,6 +56,9 @@ def test_good_website(client, website):
     [
         ({"value_cents": -1}, "value_cents", "Value must be zero or more"),
         ({"value_cents": "lots"}, "value_cents", "Value must be a number"),
+        ({"value_cents": 1_000_000_000_001}, "value_cents", "Value must be $10 billion or less"),
+        ({"value_cents": 10**400}, "value_cents", "Value must be $10 billion or less"),
+        ({"value_cents": "nan"}, "value_cents", "Value must be a number"),
         ({"probability": 101}, "probability", "Probability must be a whole number from 0 to 100"),
         ({"probability": -5}, "probability", "Probability must be a whole number from 0 to 100"),
         ({"stage": "maybe"}, "stage", "Stage must be one of the pipeline stages"),
@@ -82,3 +85,29 @@ def test_links_must_exist(client):
     assert errors(client.post("/api/deals", json={"name": "D", "stage": "new", "value_cents": 0, "contact_id": 99}))[
         "contact_id"
     ]
+
+
+def test_largest_value_is_saved(client):
+    response = client.post("/api/deals", json={"name": "D", "stage": "new", "value_cents": 1_000_000_000_000})
+    assert response.status_code == 201
+    assert response.json()["value_cents"] == 1_000_000_000_000
+
+
+HUGE = 99999999999999999999  # more than SQLite's largest integer
+
+
+@pytest.mark.parametrize("kind", ["organizations", "contacts", "deals"])
+@pytest.mark.parametrize("number", [HUGE, -HUGE])
+def test_a_record_number_out_of_range_is_refused(client, kind, number):
+    assert client.get(f"/api/{kind}/{number}").status_code == 422
+    assert client.get(f"/api/{kind}/{number}/delete-impact").status_code == 422
+    assert client.delete(f"/api/{kind}/{number}").status_code == 422
+
+
+def test_a_link_out_of_range_is_refused(client):
+    contact = client.post("/api/contacts", json={"name": "A", "organization_id": HUGE})
+    assert errors(contact)["organization_id"] == "Organization is not a record number"
+    deal = client.post("/api/deals", json={"name": "D", "stage": "new", "value_cents": 0, "contact_id": HUGE})
+    assert errors(deal)["contact_id"] == "Contact is not a record number"
+    for field in ("contact_id", "deal_id"):
+        assert client.get("/api/activities", params={field: HUGE}).status_code == 422

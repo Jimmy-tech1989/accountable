@@ -17,7 +17,9 @@ import App from "./App";
 
 const queryClient = new QueryClient({
   defaultOptions: {
-    queries: { retry: false, refetchOnWindowFocus: true, staleTime: 5_000 },
+    // R2: the backend is on this computer, so requests go ahead even when the browser says it's offline.
+    queries: { networkMode: "always", retry: false, refetchOnWindowFocus: true, staleTime: 5_000 },
+    mutations: { networkMode: "always" },
   },
 });
 

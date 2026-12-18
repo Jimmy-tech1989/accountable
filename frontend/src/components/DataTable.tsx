@@ -52,6 +52,8 @@ type Props<T extends { id: number; name: string }> = {
   onDelete: (row: T) => void;
   toolbar?: ReactNode;
   loading?: boolean;
+  /** The rows couldn't be loaded, so an empty table doesn't mean there are none. */
+  failed?: boolean;
 };
 
 /** R21: search across the text columns, sort by heading, add, and edit and delete on each row. */
@@ -67,6 +69,7 @@ export function DataTable<T extends { id: number; name: string }>({
   onDelete,
   toolbar,
   loading,
+  failed,
 }: Props<T>) {
   const [sorting, setSorting] = useState<SortingState>([]);
   const [globalFilter, setGlobalFilter] = useState("");
@@ -164,8 +167,13 @@ export function DataTable<T extends { id: number; name: string }>({
           ))}
         </tbody>
       </table>
-      {!loading && rows.length === 0 && (
+      {!loading && !failed && rows.length === 0 && (
         <p className={styles.empty}>{data.length === 0 ? emptyText : `No ${noun} match "${globalFilter}".`}</p>
+      )}
+      {failed && (
+        <p className={styles.empty} role="alert">
+          Couldn't load {noun}. Check that Accountable is still running, then refresh the page.
+        </p>
       )}
       {loading && <p className={styles.empty}>Loading {noun}</p>}
     </section>

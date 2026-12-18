@@ -1,4 +1,4 @@
-import { apiGet, dialog, expect, reseed, tableNames, test } from "./helpers";
+import { API, apiGet, dialog, expect, reseed, tableNames, test } from "./helpers";
 
 test.beforeAll(reseed);
 
@@ -65,4 +65,46 @@ test("changing the stage in the form adds a stage-change entry and updates the p
 
   await page.goto("/deals");
   await expect(page.getByRole("row").filter({ hasText: "Inventory sync" })).toContainText("70%");
+});
+
+test("the main contact stays picked when the organization changes", async ({ page }) => {
+  await page.goto("/deals");
+  await page.getByRole("button", { name: "Add deal" }).click();
+  const contact = dialog(page).getByLabel("Main contact");
+  await contact.selectOption({ label: "Grace Muller" });
+  for (const organization of ["Oakridge Clinics", "Kestrel Legal", "No organization"]) {
+    await dialog(page).getByLabel("Organization").selectOption({ label: organization });
+    await expect(contact.locator("option:checked")).toHaveText("Grace Muller");
+  }
+});
+
+test("changing the stage and changing it back keeps a probability set by hand (R11)", async ({ page }) => {
+  const deal = (await apiGet<Deal[]>(page, "/deals")).find((d) => d.name === "ERP integration")!;
+  await page.request.put(`${API}/deals/${deal.id}`, { data: { ...deal, probability: 55 } });
+  await page.goto(`/deals/${deal.id}`);
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  const probability = dialog(page).getByLabel("Probability of close (%)");
+  await dialog(page).getByLabel("Stage").selectOption("won");
+  await expect(probability).toHaveValue("100");
+  await dialog(page).getByLabel("Stage").selectOption("proposal");
+  await expect(probability).toHaveValue("55");
+});
+
+test("a close date with a part missing isn't saved as no date, but a cleared one is (R16)", async ({ page }) => {
+  type Dated = Deal & { close_date: string | null };
+  const deal = (await apiGet<Dated[]>(page, "/deals")).find((d) => d.name === "Data warehouse")!;
+  expect(deal.close_date).not.toBeNull();
+  await page.goto(`/deals/${deal.id}`);
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  const closeDate = dialog(page).getByLabel("Close date");
+  await closeDate.focus();
+  await page.keyboard.press("Backspace");
+  await dialog(page).getByRole("button", { name: "Save" }).click();
+  await expect(dialog(page).getByText("Enter the whole date, or clear it")).toBeVisible();
+  expect((await apiGet<Dated>(page, `/deals/${deal.id}`)).close_date).toBe(deal.close_date);
+
+  await closeDate.fill("");
+  await dialog(page).getByRole("button", { name: "Save" }).click();
+  await expect(dialog(page)).toBeHidden();
+  expect((await apiGet<Dated>(page, `/deals/${deal.id}`)).close_date).toBeNull();
 });

@@ -12,6 +12,8 @@ import { moveCard } from "./board";
 import { PipelineBoard } from "./PipelineBoard";
 import styles from "./PipelinePage.module.css";
 
+const MOVE_KEY = ["move-deal"];
+
 type Move = { id: number; stage: Stage; position: number; previous: Deal[] };
 
 export function PipelinePage() {
@@ -19,15 +21,30 @@ export function PipelinePage() {
   const deals = useDeals();
   const [adding, setAdding] = useState<Stage | null>(null);
 
+  // Counts this move too, until it has settled.
+  const isLastMove = () => queryClient.isMutating({ mutationKey: MOVE_KEY }) === 1;
+
   const move = useMutation({
+    mutationKey: MOVE_KEY,
+    // One scope: moves save one at a time, in the order they were made.
+    scope: { id: "move-deal" },
     mutationFn: ({ id, stage, position }: Move) => api.post<Deal[]>(`/deals/${id}/move`, { stage, position }),
-    // The backend renumbers both columns and returns the board, which replaces the cache.
-    onSuccess: (saved) => queryClient.setQueryData(DEALS_KEY, saved),
+    // The backend renumbers both columns and returns the board, which replaces the cache. While
+    // another move waits, the cache already shows that one, so only the last answer is used.
+    onSuccess: (saved) => {
+      if (isLastMove()) queryClient.setQueryData(DEALS_KEY, saved);
+    },
     onError: (_error, { previous }) => {
       queryClient.setQueryData(DEALS_KEY, previous);
       toast.error("Couldn't move the deal, so it's back where it was. Please try again.");
     },
-    onSettled: () => queryClient.invalidateQueries({ predicate: (q) => !(q.queryKey[0] === "deals" && q.queryKey.length === 1) }),
+    onSettled: (_saved, error) => {
+      // After a failure the board is loaded again, since `previous` may hold an earlier move that failed too.
+      const reloadBoard = error !== null && isLastMove();
+      return queryClient.invalidateQueries({
+        predicate: (q) => reloadBoard || !(q.queryKey[0] === "deals" && q.queryKey.length === 1),
+      });
+    },
   });
 
   function onMove(id: number, stage: Stage, position: number) {

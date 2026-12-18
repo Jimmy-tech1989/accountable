@@ -5,20 +5,24 @@ from contextlib import asynccontextmanager
 from fastapi import APIRouter, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from sqlalchemy import inspect
 
 from app.crm import activities, contacts, dashboard, deals, organizations
 from app.crm.schemas import FIELD_LABELS
-from app.db import db_path, get_engine, metadata
+from app.db import get_engine, metadata
 
 
 def start_database() -> None:
-    """R3: a new database file is created and filled with the sample data. An existing one is left alone."""
+    """R3: a new database is created and filled with the sample data. An existing one is left alone.
+
+    New means it has no tables yet, so a first start that was cut short is seeded by the next one.
+    """
     from app.seed import seed
 
-    is_new = not db_path().exists()
     engine = get_engine()
-    metadata.create_all(engine)
-    if is_new:
+    if inspect(engine).get_table_names():
+        metadata.create_all(engine)
+    else:
         seed(engine)
 
 
@@ -57,6 +61,7 @@ PLAIN_MESSAGES = {
     "datetime_parsing": "{label} must be a date and time",
     "datetime_type": "{label} must be a date and time",
     "literal_error": "{label} is not one of the choices",
+    "record_id": "{label} is not a record number",
     "greater_than_equal": "{label} must be zero or more",
 }
 

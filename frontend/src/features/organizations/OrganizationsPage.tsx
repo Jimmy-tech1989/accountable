@@ -58,6 +58,7 @@ export function OrganizationsPage() {
         emptyText="No organizations yet. Add the first one."
         addLabel="Add organization"
         loading={organizations.isPending}
+        failed={organizations.isError && !organizations.data}
         onAdd={() => setAdding(true)}
         onOpen={(o) => navigate(`/organizations/${o.id}`)}
         onEdit={setEditing}

@@ -77,7 +77,11 @@ type SelectProps = Common &
     emptyLabel?: string;
   };
 
-/** A select, also used as the record picker: groups put the most likely records first. */
+/**
+ * A select, also used as the record picker: groups put the most likely records first. A picker whose
+ * options load late or change groups needs `value` as well as `register`, or the browser drops the
+ * selection while the form still holds it.
+ */
 export function SelectField({ label, error, hint, className, options, groups, emptyLabel, ...select }: SelectProps) {
   const id = useId();
   return (

@@ -8,9 +8,9 @@ from datetime import date, datetime
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import Connection, Engine, and_, false, or_, select
 
-from app.crm.schemas import ActivityIn, DoneIn, field_error, not_found
+from app.crm.schemas import ActivityIn, DoneIn, RecordId, field_error, not_found
 from app.crm.tables import activities, contacts, deals
-from app.db import get_engine, today
+from app.db import get_engine, today, writing
 
 router = APIRouter(tags=["activities"])
 
@@ -95,8 +95,8 @@ def stage_change_entry(conn: Connection, deal_id: int, old: str, new: str, at: d
 
 @router.get("/activities")
 def list_activities(
-    contact_id: int | None = None,
-    deal_id: int | None = None,
+    contact_id: RecordId | None = None,
+    deal_id: RecordId | None = None,
     engine: Engine = Depends(get_engine),
     on: date = Depends(today),
 ) -> list[dict]:
@@ -118,7 +118,7 @@ def create_activity(
     engine: Engine = Depends(get_engine),
     on: date = Depends(today),
 ) -> dict:
-    with engine.begin() as conn:
+    with writing(engine) as conn:
         check_links(conn, body)
         new_id = conn.execute(activities.insert().values(**body.model_dump())).inserted_primary_key[0]
         return get_activity(conn, new_id, on)
@@ -126,12 +126,12 @@ def create_activity(
 
 @router.put("/activities/{activity_id}")
 def update_activity(
-    activity_id: int,
+    activity_id: RecordId,
     body: ActivityIn,
     engine: Engine = Depends(get_engine),
     on: date = Depends(today),
 ) -> dict:
-    with engine.begin() as conn:
+    with writing(engine) as conn:
         editable(conn, activity_id)
         check_links(conn, body)
         conn.execute(activities.update().where(activities.c.id == activity_id).values(**body.model_dump()))
@@ -139,20 +139,20 @@ def update_activity(
 
 
 @router.delete("/activities/{activity_id}", status_code=204)
-def delete_activity(activity_id: int, engine: Engine = Depends(get_engine)) -> None:
-    with engine.begin() as conn:
+def delete_activity(activity_id: RecordId, engine: Engine = Depends(get_engine)) -> None:
+    with writing(engine) as conn:
         editable(conn, activity_id)
         conn.execute(activities.delete().where(activities.c.id == activity_id))
 
 
 @router.patch("/activities/{activity_id}/done")
 def set_done(
-    activity_id: int,
+    activity_id: RecordId,
     body: DoneIn,
     engine: Engine = Depends(get_engine),
     on: date = Depends(today),
 ) -> dict:
-    with engine.begin() as conn:
+    with writing(engine) as conn:
         editable(conn, activity_id)
         conn.execute(activities.update().where(activities.c.id == activity_id).values(done=body.done))
         return get_activity(conn, activity_id, on)

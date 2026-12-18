@@ -73,3 +73,12 @@ test("empty state says what's missing and how to add it (R47)", () => {
   setup([]);
   expect(screen.getByText("No organizations yet. Add the first one.")).toBeInTheDocument();
 });
+
+test("a failed load doesn't say there are no records", () => {
+  const none = vi.fn();
+  render(
+    <DataTable data={[]} columns={columns} noun="organizations" emptyText="No organizations yet." addLabel="Add" failed onAdd={none} onOpen={none} onEdit={none} onDelete={none} />,
+  );
+  expect(screen.getByRole("alert")).toHaveTextContent("Couldn't load organizations.");
+  expect(screen.queryByText("No organizations yet.")).not.toBeInTheDocument();
+});

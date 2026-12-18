@@ -11,9 +11,9 @@ from fastapi import APIRouter, Depends
 from sqlalchemy import Connection, Engine, func, select
 
 from app.crm.activities import stage_change_entry, timeline
-from app.crm.schemas import DealIn, MoveIn, field_error, not_found
+from app.crm.schemas import DealIn, MoveIn, RecordId, field_error, not_found
 from app.crm.tables import OPEN_STAGES, activities, contacts, deals, organizations
-from app.db import get_engine, now, today
+from app.db import get_engine, now, today, writing
 
 router = APIRouter(tags=["deals"])
 
@@ -40,8 +40,8 @@ def probability_for(stage: str, given: int | None) -> int:
 
 
 def close_date_for_change(new_stage: str, old_close: date | None, given: date | None, on: date) -> date | None:
-    """R13: moving to Won or Lost sets the close date to today, unless the same save changes it."""
-    if new_stage in CLOSED_STAGES and given == old_close:
+    """R13: moving to Won or Lost sets the close date to today, unless the same save gives another date."""
+    if new_stage in CLOSED_STAGES and given in (None, old_close):
         return on
     return given
 
@@ -136,7 +136,7 @@ def list_deals(engine: Engine = Depends(get_engine), on: date = Depends(today)) 
 
 @router.post("/deals", status_code=201)
 def create_deal(body: DealIn, engine: Engine = Depends(get_engine), on: date = Depends(today)) -> dict:
-    with engine.begin() as conn:
+    with writing(engine) as conn:
         check_links(conn, body)
         values = body.model_dump()
         values["probability"] = probability_for(body.stage, body.probability)
@@ -149,7 +149,7 @@ def create_deal(body: DealIn, engine: Engine = Depends(get_engine), on: date = D
 
 
 @router.get("/deals/{deal_id}")
-def read_deal(deal_id: int, engine: Engine = Depends(get_engine), on: date = Depends(today)) -> dict:
+def read_deal(deal_id: RecordId, engine: Engine = Depends(get_engine), on: date = Depends(today)) -> dict:
     with engine.connect() as conn:
         deal = get_deal(conn, deal_id, on)
         deal["timeline"] = timeline(conn, on, deal_ids=[deal_id])
@@ -158,13 +158,13 @@ def read_deal(deal_id: int, engine: Engine = Depends(get_engine), on: date = Dep
 
 @router.put("/deals/{deal_id}")
 def update_deal(
-    deal_id: int,
+    deal_id: RecordId,
     body: DealIn,
     engine: Engine = Depends(get_engine),
     on: date = Depends(today),
     at: datetime = Depends(now),
 ) -> dict:
-    with engine.begin() as conn:
+    with writing(engine) as conn:
         old = get_deal(conn, deal_id, on)
         check_links(conn, body)
         values = body.model_dump(exclude={"stage"})
@@ -173,22 +173,26 @@ def update_deal(
             values["close_date"] = close_date_for_change(body.stage, old["close_date"], body.close_date, on)
             # Concern 7: a stage change from a form puts the deal at the top of its new column.
             change_stage(conn, old, body.stage, 0, at)
-        elif body.probability is None:
-            values["probability"] = old["probability"]
+        else:
+            if body.probability is None:
+                values["probability"] = old["probability"]
+            if body.stage in CLOSED_STAGES and body.close_date is None:
+                # Won revenue counts in the month of its close date, so a closed deal always has one.
+                values["close_date"] = old["close_date"] or on
         conn.execute(deals.update().where(deals.c.id == deal_id).values(**values))
         return get_deal(conn, deal_id, on)
 
 
 @router.post("/deals/{deal_id}/move")
 def move_deal(
-    deal_id: int,
+    deal_id: RecordId,
     body: MoveIn,
     engine: Engine = Depends(get_engine),
     on: date = Depends(today),
     at: datetime = Depends(now),
 ) -> list[dict]:
     """Move a card on the board. Returns every deal, in board order, to replace the client's cache."""
-    with engine.begin() as conn:
+    with writing(engine) as conn:
         deal = get_deal(conn, deal_id, on)
         if body.stage == deal["stage"]:
             renumber(conn, place(column_ids(conn, body.stage), deal_id, body.position))
@@ -206,15 +210,15 @@ def move_deal(
 
 
 @router.delete("/deals/{deal_id}", status_code=204)
-def delete_deal(deal_id: int, engine: Engine = Depends(get_engine), on: date = Depends(today)) -> None:
-    with engine.begin() as conn:
+def delete_deal(deal_id: RecordId, engine: Engine = Depends(get_engine), on: date = Depends(today)) -> None:
+    with writing(engine) as conn:
         deal = get_deal(conn, deal_id, on)
         conn.execute(deals.delete().where(deals.c.id == deal_id))
         renumber(conn, column_ids(conn, deal["stage"]))
 
 
 @router.get("/deals/{deal_id}/delete-impact")
-def deal_delete_impact(deal_id: int, engine: Engine = Depends(get_engine), on: date = Depends(today)) -> dict:
+def deal_delete_impact(deal_id: RecordId, engine: Engine = Depends(get_engine), on: date = Depends(today)) -> dict:
     with engine.connect() as conn:
         deal = get_deal(conn, deal_id, on)
         count = conn.execute(

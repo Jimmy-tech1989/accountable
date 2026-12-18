@@ -58,3 +58,14 @@ test("a chart tooltip shows exact figures in USD", async ({ page }) => {
   await bars.last().hover();
   await expect(page.locator(".recharts-tooltip-wrapper").filter({ hasText: /deals? won/ })).toContainText("USD");
 });
+
+test("the current month's label stays clear of the axis when nothing is won yet (R37)", async ({ page }) => {
+  const d = await apiGet<{ months: { won_cents: number; won_count: number }[] }>(page, "/dashboard");
+  Object.assign(d.months[d.months.length - 1], { won_cents: 0, won_count: 0 });
+  await page.route("**/api/dashboard", (route) => route.fulfill({ json: d }));
+  await page.goto("/");
+  const chart = page.getByRole("region", { name: "How sales are going" });
+  const label = (await chart.getByText(/^[A-Z][a-z]{2} \$0$/).boundingBox())!;
+  const tick = (await chart.locator(".recharts-xAxis-tick-labels text, .recharts-xAxis text").first().boundingBox())!;
+  expect(label.y + label.height).toBeLessThanOrEqual(tick.y);
+});

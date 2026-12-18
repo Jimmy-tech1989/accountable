@@ -1,5 +1,5 @@
-import type { Contact } from "../../types";
-import { contactGroups, dealDefaults, dealSchema, toDealBody, type DealValues } from "./DealForm";
+import type { Contact, Deal } from "../../types";
+import { contactGroups, dealDefaults, dealSchema, probabilityForStage, toDealBody, type DealValues } from "./DealForm";
 
 const valid: DealValues = { ...dealDefaults(null, "proposal"), name: "ERP integration", value: "96,000" };
 
@@ -17,6 +17,8 @@ test("name, stage and value are required (R16)", () => {
 test("value is zero or more", () => {
   expect(errors({ value: "0" })).toEqual({});
   expect(errors({ value: "-5" })).toEqual({ value: "Value must be zero or more" });
+  expect(errors({ value: "10,000,000,000" })).toEqual({});
+  expect(errors({ value: "10,000,000,000.01" })).toEqual({ value: "Value must be $10 billion or less" });
   expect(errors({ value: "lots" })).toEqual({ value: "Value must be a number" });
 });
 
@@ -52,4 +54,11 @@ test("the organization's contacts come first", () => {
   const groups = contactGroups(contacts, "4", "Northwind");
   expect(groups[0]).toEqual({ label: "At Northwind", options: [{ value: "2", label: "Here" }] });
   expect(groups[1].options).toEqual([{ value: "1", label: "Elsewhere" }]);
+});
+
+test("a stage brings its usual probability, and the deal's own stage brings back the deal's", () => {
+  const deal = { stage: "proposal", probability: 55 } as Deal;
+  expect(probabilityForStage("won", deal)).toBe(100);
+  expect(probabilityForStage("proposal", deal)).toBe(55);
+  expect(probabilityForStage("proposal")).toBe(40);
 });

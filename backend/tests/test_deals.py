@@ -69,9 +69,26 @@ def test_won_and_lost_set_close_date_and_leave_contact_alone(api, client, stage)
     assert client.get(f"/api/contacts/{contact['id']}").json()["status"] == "qualified"
 
 
+@pytest.mark.parametrize("stage", ["won", "lost"])
+def test_won_and_lost_with_the_close_date_cleared_get_today(api, client, stage):
+    deal = api.deal(stage="negotiation", close_date="2026-09-01")
+    assert update(client, deal, stage=stage, close_date=None)["close_date"] == TODAY.isoformat()
+
+
 def test_close_date_can_be_edited_after_won(api, client):
     deal = update(client, api.deal(stage="negotiation"), stage="won")
     assert update(client, deal, close_date="2026-06-01")["close_date"] == "2026-06-01"
+
+
+@pytest.mark.parametrize("stage", ["won", "lost"])
+def test_clearing_the_close_date_of_a_closed_deal_keeps_it(api, client, stage):
+    deal = api.deal(stage=stage, close_date="2026-03-10")
+    assert update(client, deal, close_date=None)["close_date"] == "2026-03-10"
+
+
+def test_clearing_the_close_date_of_an_open_deal_empties_it(api, client):
+    deal = api.deal(stage="proposal", close_date="2026-09-01")
+    assert update(client, deal, close_date=None)["close_date"] is None
 
 
 def test_late_flag(api, client):

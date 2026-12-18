@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { apiGet, dialog, drag, expect, reseed, test } from "./helpers";
+import { API, apiGet, dialog, drag, expect, reseed, test } from "./helpers";
 
 test.beforeEach(reseed);
 
@@ -122,4 +122,76 @@ test("a failed save puts the card back and says so", async ({ page, allow }) => 
   await expect(page.getByText("Couldn't move the deal, so it's back where it was.")).toBeVisible();
   await expect.poll(() => order(page, "new")).toEqual(before);
   expect(await order(page, "negotiation")).not.toContain(before[0]);
+});
+
+test("a card dropped below the last card or over the header goes to that end (R31)", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1400 });
+  await page.goto("/pipeline");
+  const before = await order(page, "qualified");
+  await drag(page, card(page, before[0]), page.getByRole("button", { name: "Add deal to Qualified" }));
+  const atEnd = [...before.slice(1), before[0]];
+  await expect.poll(() => order(page, "qualified")).toEqual(atEnd);
+
+  await drag(page, card(page, before[0]), column(page, "qualified").getByTestId("column-value"));
+  await expect.poll(() => order(page, "qualified")).toEqual(before);
+
+  // Into another column, below its last card.
+  const proposal = await order(page, "proposal");
+  await drag(page, card(page, before[0]), page.getByRole("button", { name: "Add deal to Proposal" }));
+  await expect.poll(() => order(page, "proposal")).toEqual([...proposal, before[0]]);
+  await page.waitForLoadState("networkidle");
+  await page.reload();
+  await expect.poll(() => order(page, "proposal")).toEqual([...proposal, before[0]]);
+});
+
+test("a card can be dropped into an empty column", async ({ page }) => {
+  for (const d of (await apiGet<Deal[]>(page, "/deals")).filter((d) => d.stage === "negotiation")) {
+    await page.request.delete(`${API}/deals/${d.id}`);
+  }
+  await page.goto("/pipeline");
+  const [first] = await order(page, "new");
+  await drag(page, card(page, first), column(page, "negotiation").getByText("No deals at this stage"));
+  await expect.poll(() => order(page, "negotiation")).toEqual([first]);
+});
+
+for (const firstFails of [false, true]) {
+  test(`two quick moves with a slow first save ${firstFails ? "that fails " : ""}end as the backend has them`, async ({ page, allow }) => {
+    if (firstFails) allow.push(/status of 500/, /HTTP 500/);
+    let moves = 0;
+    await page.route("**/api/deals/*/move", async (route) => {
+      const first = moves++ === 0;
+      if (first && firstFails) {
+        await page.waitForTimeout(2500);
+        return route.fulfill({ status: 500, body: "{}" });
+      }
+      const response = await route.fetch();
+      if (first) await page.waitForTimeout(2500);
+      await route.fulfill({ response });
+    });
+    await page.goto("/pipeline");
+    const before = await order(page, "new");
+    await drag(page, card(page, before[0]), page.getByRole("button", { name: "Add deal to Qualified" }));
+    await drag(page, card(page, before[1]), page.getByRole("button", { name: "Add deal to Proposal" }));
+    if (!firstFails) {
+      // The first save finishing doesn't put the second card back while its own save is waiting.
+      await expect(column(page, "proposal").locator(`[data-deal="${before[1]}"]`)).toBeVisible();
+    }
+    await expect.poll(() => moves).toBe(2);
+    await page.waitForTimeout(3000);
+    for (const stage of ["new", "qualified", "proposal"]) {
+      const saved = (await apiGet<Deal[]>(page, "/deals")).filter((d) => d.stage === stage).map((d) => d.name);
+      expect(await order(page, stage)).toEqual(saved);
+    }
+    expect(await order(page, "proposal")).toContain(before[1]);
+    expect((await order(page, "new")).includes(before[0])).toBe(firstFails);
+  });
+}
+
+test("Cmd-click or Ctrl-click on a card's name opens the deal in a new tab only", async ({ page }) => {
+  await page.goto("/pipeline");
+  const opened = page.context().waitForEvent("page");
+  await card(page, "Fleet telematics pilot").getByRole("link").click({ modifiers: ["ControlOrMeta"] });
+  await expect(await opened).toHaveURL(/\/deals\/\d+$/);
+  await expect(page).toHaveURL(/\/pipeline$/);
+  await expect(page.getByTestId("column-new")).toBeVisible();
 });

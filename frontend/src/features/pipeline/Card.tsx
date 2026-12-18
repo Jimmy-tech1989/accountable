@@ -11,10 +11,12 @@ export function CardBody({ deal, lifted, onOpen }: { deal: Deal; lifted?: boolea
   return (
     <div className={lifted ? `${styles.card} ${styles.lifted}` : styles.card} data-testid={lifted ? "dragged-card" : "deal-card"} data-deal={deal.name}>
       <Link to={`/deals/${deal.id}`} className={styles.name} tabIndex={-1} onClick={(e) => {
-          // Plain clicks go through the board, which ignores the click that ends a drag.
-          if (e.metaKey || e.ctrlKey || e.shiftKey) return;
-          e.preventDefault();
+          // The card opens the deal on any click that reaches it, so this one stops here.
           e.stopPropagation();
+          // The browser opens a new tab or window for these.
+          if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+          // Plain clicks go through the board, which ignores the click that ends a drag.
+          e.preventDefault();
           onOpen?.(deal.id);
         }}
         draggable={false}

@@ -41,6 +41,50 @@ The data lives in `data/accountable.db`, which git ignores. On first start, when
 - Vite 8 won't start a second dev server for one project, so the test server passes `--bypass-lock`.
 - Logging an activity from a deal fills in the deal only; the contact picker lists the deal's organization's contacts first.
 
+## Review findings (2026-12-18)
+
+Found by reviewing the branch against `main` with `docs/review.md`. Each was reproduced in a running copy, then fixed with a test. `npm test` now runs 114 pytest, 49 Vitest and 35 Playwright tests.
+
+| Finding | Kind | State |
+| --- | --- | --- |
+| Pipeline: a card dropped below the last card in its own column went back to where it was (R31) | Important | Fixed: away from a card, the nearest card in the column decides the place |
+| Deal form: choosing the contact's organization after the contact showed "No main contact" but saved the contact | Important | Fixed: the picker's value is set by the form. Same for the pickers in the activity and contact forms |
+| When the API failed, record pages said the record didn't exist and tables said there were no records | Important | Fixed: they say the load failed; only a missing record is called missing |
+| Moving a deal to Won or Lost with the close date cleared left it empty, so it never counted in won revenue (R13) | Nit | Fixed: it becomes today, unless another date is typed |
+| An enormous deal value gave a 500 instead of an error on the field (R16) | Nit | Fixed: a limit of $10 billion, in the form and the backend |
+
+## Review findings, second review (2026-12-18)
+
+Found by a second review of the branch, uncommitted changes included, with `docs/review.md`. Each was reproduced in a scratch copy, then fixed with a test that failed before the fix. `npm test` now runs 121 pytest, 51 Vitest and 39 Playwright tests.
+
+| Finding | Kind | State |
+| --- | --- | --- |
+| An activity logged in the same minute as a stage change appeared below it, because the form saved times without seconds (R27, criterion 5) | Important | Fixed: an untouched date and time keep their seconds |
+| Deal form: changing the stage and changing it back replaced a probability set by hand with the stage's usual one (R11) | Important | Fixed: going back to the deal's own stage brings back its own probability |
+| Clearing the close date of a deal already Won or Lost left it empty, so its revenue left the dashboard (R13) | Nit | Fixed: a closed deal keeps the date it had |
+| Seeding wasn't one transaction: a failure partway lost the old data, and a failed first start left an app that was never seeded (R3, R4) | Nit | Fixed: it's all or nothing, and a database with no tables counts as new |
+| Overlapping board moves: a late response could leave the board showing an old order, and simultaneous moves could leave gaps or duplicates in a column's places (R31) | Nit | Fixed: moves save one at a time, in order, and the backend lets one change finish before the next reads |
+
+## Review findings, third review (2026-12-18)
+
+Found by a third review of the branch, uncommitted changes included, with `docs/review.md`. Each was fixed with a test that failed before the fix. `npm test` now runs 128 pytest, 52 Vitest and 41 Playwright tests.
+
+| Finding | Kind | State |
+| --- | --- | --- |
+| If the network dropped while the app was open, nothing loaded or saved until it came back, though the backend is on the same computer (R2) | Important | Fixed: requests go ahead whatever the browser says about the network |
+| Revenue chart: with nothing won this month, the current month's label was drawn over the axis labels | Nit | Fixed: the label goes above the dot when the dot is near the axis |
+| Clearing an activity's time saved it as midnight, so it dropped to the bottom of its day (concern 4) | Nit | Fixed: a cleared time means now, or the activity's own time when editing |
+| A record number too large for SQLite gave a 500, so the page said the load failed instead of that there's no such record | Nit | Fixed: the backend refuses it as not a record number, and the page says there's no such record |
+
+## Review findings, fourth review (2026-12-18)
+
+Found by a fourth review of the branch, uncommitted changes included, with `docs/review.md`. Each was reproduced in Chrome on a scratch copy, then fixed with a test that failed before the fix. The suites now run 128 pytest, 52 Vitest and 44 Playwright tests.
+
+| Finding | Kind | State |
+| --- | --- | --- |
+| A half-typed date was dropped and the form still said it saved: a new follow-up was lost, and a deal's close date was wiped (R16) | Important | Fixed: the form points out a date or time with a part missing, and a year that isn't four digits |
+| Pipeline: Cmd-click on a card's name opened the deal in a new tab and in the board's own tab too | Nit | Fixed: only the new tab opens |
+
 ## Known limits
 
 - Sample data is written relative to the day it was seeded (concern 9). Weeks later, follow-ups that were coming up become overdue and the charts drift. `npm run seed` brings it back.

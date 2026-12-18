@@ -6,10 +6,12 @@ command find the same file whichever folder they run from.
 """
 
 import os
+from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import date, datetime
 from pathlib import Path
 
-from sqlalchemy import Engine, MetaData, create_engine, event
+from sqlalchemy import Connection, Engine, MetaData, create_engine, event
 
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_DB = "data/accountable.db"
@@ -28,13 +30,28 @@ def make_engine(path: Path) -> Engine:
 
     @event.listens_for(engine, "connect")
     def _on_connect(dbapi_conn, _record):
+        # sqlite3 would begin a transaction only at the first change, and never for CREATE or DROP.
+        # With this off, _on_begin begins every transaction, so all of it is kept or none of it.
+        dbapi_conn.isolation_level = None
         # SQLite ignores ON DELETE rules unless this is set on each connection.
         cursor = dbapi_conn.cursor()
         cursor.execute("PRAGMA foreign_keys = ON")
         cursor.execute("PRAGMA busy_timeout = 5000")
         cursor.close()
 
+    @event.listens_for(engine, "begin")
+    def _on_begin(conn):
+        conn.exec_driver_sql("BEGIN IMMEDIATE" if conn.get_execution_options().get("writes") else "BEGIN")
+
     return engine
+
+
+@contextmanager
+def writing(engine: Engine) -> Iterator[Connection]:
+    """A transaction that makes changes. It waits for any other writer before its first read,
+    so what it reads can't change before it writes."""
+    with engine.connect().execution_options(writes=True) as conn, conn.begin():
+        yield conn
 
 
 _engine: Engine | None = None

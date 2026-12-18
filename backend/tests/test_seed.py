@@ -6,6 +6,7 @@ import pytest
 from sqlalchemy import select
 
 from app.crm.tables import activities, contacts, deals, organizations
+from app import seed as seed_module
 from app.seed import seed
 from tests.conftest import NOW, TODAY
 
@@ -80,3 +81,12 @@ def test_reseed_replaces_everything(engine, seeded, api):
         for table in (organizations, contacts, deals, activities):
             ids = [r.id for r in conn.execute(select(table.c.id))]
             assert min(ids) == 1  # tables were recreated, not added to
+
+
+def test_a_failed_reseed_keeps_the_old_data(engine, seeded, api, monkeypatch):
+    api.org("Mine")
+    monkeypatch.setattr(seed_module, "CONTACTS", [*seed_module.CONTACTS[:3], None])
+    with pytest.raises(TypeError):
+        seed(engine, on=TODAY, now=NOW)
+    assert "Mine" in [o["name"] for o in seeded.get("/api/organizations").json()]
+    assert len(seeded.get("/api/deals").json()) >= 30

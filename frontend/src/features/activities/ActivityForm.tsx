@@ -1,8 +1,9 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
+import { withDateCheck } from "../../components/dateCheck";
 import { applyServerErrors, DateField, SelectField, TextAreaField, TextField, type OptionGroup } from "../../components/fields";
 import { FormDialog } from "../../components/FormDialog";
 import { isoDate } from "../../lib/format";
@@ -62,14 +63,25 @@ export function activityDefaults(
   };
 }
 
-export function toActivityBody(values: ActivityValues): ActivityBody {
+/** The moment the form starts with, to the second: the activity's own, or now. */
+function startStamp(now: Date, activity?: Activity | null): string {
+  return activity?.occurred_at ?? `${isoDate(now)}T${now.toTimeString().slice(0, 8)}`;
+}
+
+/**
+ * The form shows minutes. When the date and time are still the ones in `stamp`, its seconds are
+ * kept, so an activity logged just after a stage change sorts after it. A cleared time means the
+ * one in `stamp` (concern 4: the time is optional and defaults to now).
+ */
+export function toActivityBody(values: ActivityValues, stamp = ""): ActivityBody {
   const v = activitySchema.parse(values);
+  const minute = `${v.date}T${v.time || stamp.slice(11, 16) || "00:00"}`;
   return {
     type: v.type,
     contact_id: v.contact_id ? Number(v.contact_id) : null,
     deal_id: v.deal_id ? Number(v.deal_id) : null,
     description: v.description,
-    occurred_at: `${v.date}T${v.time || "00:00"}:00`,
+    occurred_at: stamp.startsWith(minute) ? stamp : `${minute}:00`,
     follow_up_date: v.follow_up_date || null,
     done: v.follow_up_date ? v.done : false,
   };
@@ -115,15 +127,18 @@ export function ActivityForm({ open, onOpenChange, preset = {}, activity }: Prop
   const deals = useDeals();
   const [formError, setFormError] = useState<string | null>(null);
   const form = useForm<ActivityValues>({
-    resolver: zodResolver(activitySchema),
+    resolver: withDateCheck(zodResolver(activitySchema)),
     defaultValues: activityDefaults(preset, new Date(), activity),
   });
   const { register, handleSubmit, reset, setError, formState, watch } = form;
   const errors = formState.errors;
+  const stamp = useRef("");
 
   useEffect(() => {
     if (open) {
-      reset(activityDefaults(preset, new Date(), activity));
+      const now = new Date();
+      stamp.current = startStamp(now, activity);
+      reset(activityDefaults(preset, now, activity));
       setFormError(null);
     }
   }, [open, activity, preset.contactId, preset.dealId, reset]);
@@ -135,7 +150,7 @@ export function ActivityForm({ open, onOpenChange, preset = {}, activity }: Prop
 
   const onSubmit = handleSubmit(async (values) => {
     try {
-      await save.mutateAsync({ id: activity?.id, body: toActivityBody(values) });
+      await save.mutateAsync({ id: activity?.id, body: toActivityBody(values, stamp.current) });
       toast(activity ? "Activity saved" : "Activity logged");
       onOpenChange(false);
     } catch (e) {
@@ -168,8 +183,8 @@ export function ActivityForm({ open, onOpenChange, preset = {}, activity }: Prop
         <DateField label="Date" error={errors.date?.message} {...register("date")} />
         <TextField label="Time" type="time" error={errors.time?.message} {...register("time")} />
       </div>
-      <SelectField label="Contact" emptyLabel="No contact" groups={contactGroups} error={errors.contact_id?.message} {...register("contact_id")} />
-      <SelectField label="Deal" emptyLabel="No deal" groups={dealGroups} error={errors.deal_id?.message} {...register("deal_id")} />
+      <SelectField label="Contact" emptyLabel="No contact" groups={contactGroups} error={errors.contact_id?.message} {...register("contact_id")} value={watch("contact_id")} />
+      <SelectField label="Deal" emptyLabel="No deal" groups={dealGroups} error={errors.deal_id?.message} {...register("deal_id")} value={watch("deal_id")} />
       <TextAreaField className="wide" label="Description" autoFocus error={errors.description?.message} {...register("description")} />
       <DateField label="Follow-up date" hint="Shows on the dashboard until it's done" error={errors.follow_up_date?.message} {...register("follow_up_date")} />
       {activity && hasFollowUp && (

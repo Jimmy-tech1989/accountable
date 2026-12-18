@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
+import { withDateCheck } from "../../components/dateCheck";
 import { applyServerErrors, DateField, MoneyField, SelectField, TextField, type OptionGroup } from "../../components/fields";
 import { FormDialog } from "../../components/FormDialog";
 import { centsToDollarsText, dollarsToCents } from "../../lib/format";
@@ -11,6 +12,9 @@ import type { Contact, Deal } from "../../types";
 import { useContacts } from "../contacts/queries";
 import { useOrganizations } from "../organizations/queries";
 import { useSaveDeal, type DealBody } from "./queries";
+
+/** The backend's limit: $10 billion. */
+const MAX_VALUE_CENTS = 1_000_000_000_000;
 
 export const dealSchema = z.object({
   name: z.string().trim().min(1, "Name is required"),
@@ -22,6 +26,7 @@ export const dealSchema = z.object({
     const cents = dollarsToCents(v);
     if (cents === null) return ctx.addIssue({ code: "custom", message: "Value must be a number" });
     if (cents < 0) ctx.addIssue({ code: "custom", message: "Value must be zero or more" });
+    if (cents > MAX_VALUE_CENTS) ctx.addIssue({ code: "custom", message: "Value must be $10 billion or less" });
   }),
   probability: z
     .string()
@@ -71,6 +76,11 @@ export function dealDefaults(deal?: Deal | null, stage: Stage = "new"): DealValu
   };
 }
 
+/** R11: a stage's usual probability, or the deal's own when the stage is the one it's already at. */
+export function probabilityForStage(stage: Stage, deal?: Deal | null): number {
+  return deal && stage === deal.stage ? deal.probability : USUAL_PROBABILITY[stage];
+}
+
 /** Concern 8: the deal's organization's contacts come first, but any contact is allowed. */
 export function contactGroups(contacts: Contact[], organizationId: string, organizationName?: string): OptionGroup[] {
   const option = (c: Contact) => ({ value: String(c.id), label: c.name });
@@ -97,7 +107,7 @@ export function DealForm({ open, onOpenChange, deal, stage = "new" }: Props) {
   const [formError, setFormError] = useState<string | null>(null);
   const probabilityTyped = useRef(false);
   const { register, handleSubmit, reset, setError, setValue, watch, formState } = useForm<DealValues>({
-    resolver: zodResolver(dealSchema),
+    resolver: withDateCheck(zodResolver(dealSchema)),
     defaultValues: dealDefaults(deal, stage),
   });
   const errors = formState.errors;
@@ -120,7 +130,7 @@ export function DealForm({ open, onOpenChange, deal, stage = "new" }: Props) {
   const stageField = register("stage", {
     onChange: (e) => {
       // A deal takes its new stage's usual probability, unless one was typed in this form (concern 6).
-      if (!probabilityTyped.current) setValue("probability", String(USUAL_PROBABILITY[e.target.value as Stage]));
+      if (!probabilityTyped.current) setValue("probability", String(probabilityForStage(e.target.value as Stage, deal)));
     },
   });
   const probabilityField = register("probability", {
@@ -170,8 +180,16 @@ export function DealForm({ open, onOpenChange, deal, stage = "new" }: Props) {
         error={errors.organization_id?.message}
         options={(organizations.data ?? []).map((o) => ({ value: String(o.id), label: o.name }))}
         {...register("organization_id")}
+        value={organizationId}
       />
-      <SelectField label="Main contact" emptyLabel="No main contact" groups={groups} error={errors.contact_id?.message} {...register("contact_id")} />
+      <SelectField
+        label="Main contact"
+        emptyLabel="No main contact"
+        groups={groups}
+        error={errors.contact_id?.message}
+        {...register("contact_id")}
+        value={watch("contact_id")}
+      />
     </FormDialog>
   );
 }

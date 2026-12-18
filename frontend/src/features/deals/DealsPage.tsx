@@ -73,6 +73,7 @@ export function DealsPage() {
         emptyText="No deals yet. Add one here or from the Pipeline."
         addLabel="Add deal"
         loading={deals.isPending}
+        failed={deals.isError && !deals.data}
         onAdd={() => setAdding(true)}
         onOpen={(d) => navigate(`/deals/${d.id}`)}
         onEdit={setEditing}

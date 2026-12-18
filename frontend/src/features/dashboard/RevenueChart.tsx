@@ -3,6 +3,10 @@ import { money, moneyShort, moneyUsd, monthLong, monthShort } from "../../lib/fo
 import { TooltipBox } from "./ChartTooltip";
 import type { Month } from "./queries";
 
+const HEIGHT = 250;
+/** The month labels start below this. An amount under a dot lower than this would run into them. */
+const LOWEST_DOT = HEIGHT - 60;
+
 const TICK = { fill: "var(--sea-mist-tick)", fontFamily: "var(--font-mono)", fontSize: 11 };
 
 /** R37: revenue won per month, the last 12 months, on the Midnight hero. */
@@ -17,7 +21,7 @@ export function RevenueChart({ months }: { months: Month[] }) {
   return (
     <AreaChart
       responsive
-      style={{ width: "100%", height: 250 }}
+      style={{ width: "100%", height: HEIGHT }}
       data={data}
       margin={{ top: 28, right: 30, bottom: 0, left: 0 }}
       accessibilityLayer
@@ -55,12 +59,21 @@ export function RevenueChart({ months }: { months: Month[] }) {
         fill="var(--sea-green)"
         fillOpacity={0.14}
         isAnimationActive={false}
-        // The mockup marks the current month with a dot, its amount below and to the left.
+        // The mockup marks the current month with a dot, its amount below and to the left,
+        // or above when the dot is near the axis. The outline keeps the line from crossing the amount.
         dot={(p: { cx?: number; cy?: number; index?: number }) =>
           p.index === data.length - 1 && p.cx != null && p.cy != null ? (
             <g key="current">
               <circle cx={p.cx} cy={p.cy} r={6} fill="var(--sea-green)" stroke="var(--ink)" strokeWidth={3} />
-              <text x={p.cx - 10} y={p.cy + 26} textAnchor="end" style={{ fill: "var(--white)", fontFamily: "var(--font-mono)", fontSize: 12 }}>
+              <text
+                x={p.cx - 10}
+                y={p.cy > LOWEST_DOT ? p.cy - 14 : p.cy + 26}
+                textAnchor="end"
+                stroke="var(--ink)"
+                strokeWidth={5}
+                paintOrder="stroke"
+                style={{ fill: "var(--white)", fontFamily: "var(--font-mono)", fontSize: 12 }}
+              >
                 {data[p.index].current}
               </text>
             </g>

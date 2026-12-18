@@ -8,9 +8,9 @@ from sqlalchemy import Connection, Engine, func, select
 from app.crm.activities import timeline
 from app.crm.contacts import contact_rows
 from app.crm.deals import deal_rows
-from app.crm.schemas import OrganizationIn, not_found
+from app.crm.schemas import OrganizationIn, RecordId, not_found
 from app.crm.tables import OPEN_STAGES, contacts, deals, organizations
-from app.db import get_engine, today
+from app.db import get_engine, today, writing
 
 router = APIRouter(tags=["organizations"])
 
@@ -70,13 +70,13 @@ def list_organizations(engine: Engine = Depends(get_engine)) -> list[dict]:
 
 @router.post("/organizations", status_code=201)
 def create_organization(body: OrganizationIn, engine: Engine = Depends(get_engine)) -> dict:
-    with engine.begin() as conn:
+    with writing(engine) as conn:
         new_id = conn.execute(organizations.insert().values(**body.model_dump())).inserted_primary_key[0]
         return get_organization(conn, new_id)
 
 
 @router.get("/organizations/{organization_id}")
-def read_organization(organization_id: int, engine: Engine = Depends(get_engine), on: date = Depends(today)) -> dict:
+def read_organization(organization_id: RecordId, engine: Engine = Depends(get_engine), on: date = Depends(today)) -> dict:
     with engine.connect() as conn:
         org = get_organization(conn, organization_id)
         org["contacts"] = contact_rows(conn, contacts.c.organization_id == organization_id)
@@ -92,8 +92,8 @@ def read_organization(organization_id: int, engine: Engine = Depends(get_engine)
 
 
 @router.put("/organizations/{organization_id}")
-def update_organization(organization_id: int, body: OrganizationIn, engine: Engine = Depends(get_engine)) -> dict:
-    with engine.begin() as conn:
+def update_organization(organization_id: RecordId, body: OrganizationIn, engine: Engine = Depends(get_engine)) -> dict:
+    with writing(engine) as conn:
         get_organization(conn, organization_id)
         conn.execute(
             organizations.update().where(organizations.c.id == organization_id).values(**body.model_dump())
@@ -102,15 +102,15 @@ def update_organization(organization_id: int, body: OrganizationIn, engine: Engi
 
 
 @router.delete("/organizations/{organization_id}", status_code=204)
-def delete_organization(organization_id: int, engine: Engine = Depends(get_engine)) -> None:
+def delete_organization(organization_id: RecordId, engine: Engine = Depends(get_engine)) -> None:
     # The database clears the organization on its contacts and deals (R18).
-    with engine.begin() as conn:
+    with writing(engine) as conn:
         get_organization(conn, organization_id)
         conn.execute(organizations.delete().where(organizations.c.id == organization_id))
 
 
 @router.get("/organizations/{organization_id}/delete-impact")
-def organization_delete_impact(organization_id: int, engine: Engine = Depends(get_engine)) -> dict:
+def organization_delete_impact(organization_id: RecordId, engine: Engine = Depends(get_engine)) -> dict:
     with engine.connect() as conn:
         org = get_organization(conn, organization_id)
         deal_count = conn.execute(

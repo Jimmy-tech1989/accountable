@@ -1,5 +1,7 @@
 """R31: board moves renumber both columns with no gaps or duplicates."""
 
+from concurrent.futures import ThreadPoolExecutor
+
 import pytest
 
 import app.crm.deals as deals_module
@@ -100,3 +102,15 @@ def test_bad_moves(api, client):
     assert client.post("/api/deals/99/move", json={"stage": "new", "position": 0}).status_code == 404
     assert client.post(f"/api/deals/{deal['id']}/move", json={"stage": "maybe", "position": 0}).status_code == 422
     assert client.post(f"/api/deals/{deal['id']}/move", json={"stage": "new", "position": -1}).status_code == 422
+
+
+def test_simultaneous_moves_leave_no_gaps_or_duplicates(api, client):
+    made = column(api, *"ABCDEFGH")
+    stages = ["qualified", "proposal", "new"]
+    with ThreadPoolExecutor(4) as pool:
+        for turn in range(12):
+            jobs = [pool.submit(move, client, made[n], stages[(turn + i) % 3], i % 2) for i, n in enumerate("ABCD")]
+            for job in jobs:
+                job.result()
+            for stage, positions in api.positions().items():
+                assert positions == list(range(len(positions))), (turn, stage)

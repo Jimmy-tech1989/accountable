@@ -1,4 +1,4 @@
-import { apiGet, dialog, expect, reseed, test } from "./helpers";
+import { API, apiGet, dialog, expect, reseed, test } from "./helpers";
 
 test.beforeAll(reseed);
 
@@ -85,4 +85,42 @@ test("a follow-up shows on the dashboard until it's ticked Done (criterion 5)", 
   await expect(item).toHaveCount(0);
   await page.reload();
   await expect(page.getByTestId("follow-up").filter({ hasText: "Check the bakery rollout dates" })).toHaveCount(0);
+});
+
+test("an activity logged right after a stage change goes above it (R27)", async ({ page }) => {
+  const deal = (await apiGet<Deal[]>(page, "/deals")).find((d) => d.name === "Inventory sync")!;
+  // Both have to happen in the same minute.
+  while (new Date().getSeconds() < 1 || new Date().getSeconds() > 50) await page.waitForTimeout(250);
+  await page.request.post(`${API}/deals/${deal.id}/move`, { data: { stage: "negotiation", position: 0 } });
+  await page.goto(`/deals/${deal.id}`);
+  await page.getByRole("button", { name: "Log activity" }).click();
+  await dialog(page).getByLabel("Description").fill("Why it moved on");
+  await dialog(page).getByRole("button", { name: "Save" }).click();
+  await expect(dialog(page)).toBeHidden();
+  await expect(page.getByTestId("timeline-entry").nth(0)).toContainText("Why it moved on");
+  await expect(page.getByTestId("timeline-entry").nth(1)).toContainText("Moved from Proposal to Negotiation");
+});
+
+test("a half-typed follow-up date is pointed out, not dropped (R16)", async ({ page }) => {
+  const contact = (await apiGet<Contact[]>(page, "/contacts")).find((c) => c.name === "Grace Muller")!;
+  await page.goto(`/contacts/${contact.id}`);
+  await page.getByRole("button", { name: "Log activity" }).click();
+  await dialog(page).getByLabel("Description").fill("Half a date");
+  const followUp = dialog(page).getByLabel("Follow-up date");
+  // Day and month, no year.
+  await followUp.focus();
+  await page.keyboard.type("0101");
+  await dialog(page).getByRole("button", { name: "Save" }).click();
+  await expect(dialog(page).getByText("Enter the whole date, or clear it")).toBeVisible();
+  await expect(followUp).toHaveAttribute("aria-invalid", "true");
+
+  // A two-digit year is the year 27, not 2027.
+  await followUp.fill("0027-01-15");
+  await dialog(page).getByRole("button", { name: "Save" }).click();
+  await expect(dialog(page).getByText("Enter the year with four digits, such as 2027")).toBeVisible();
+
+  await followUp.fill("2099-01-15");
+  await dialog(page).getByRole("button", { name: "Save" }).click();
+  await expect(dialog(page)).toBeHidden();
+  await expect(page.getByTestId("timeline-entry").first()).toContainText("Follow up 15 Jan 2099");
 });

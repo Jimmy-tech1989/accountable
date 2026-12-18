@@ -57,7 +57,7 @@ export function ContactForm({ open, onOpenChange, contact }: Props) {
   const save = useSaveContact();
   const organizations = useOrganizations();
   const [formError, setFormError] = useState<string | null>(null);
-  const { register, handleSubmit, reset, setError, formState } = useForm<ContactValues>({
+  const { register, handleSubmit, reset, setError, watch, formState } = useForm<ContactValues>({
     resolver: zodResolver(contactSchema),
     defaultValues: initial(contact),
   });
@@ -106,6 +106,7 @@ export function ContactForm({ open, onOpenChange, contact }: Props) {
         error={errors.organization_id?.message}
         options={(organizations.data ?? []).map((o) => ({ value: String(o.id), label: o.name }))}
         {...register("organization_id")}
+        value={watch("organization_id")}
       />
     </FormDialog>
   );
