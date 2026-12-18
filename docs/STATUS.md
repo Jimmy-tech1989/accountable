@@ -38,6 +38,7 @@ The data lives in `data/accountable.db`, which git ignores. On first start, when
 - Hooks (2026-12-18): a lefthook pre-commit hook (`lefthook.yml`) formats the staged files, then runs lint, types and gitleaks. Two Claude Code hooks in `.claude/hooks/`, set in `.claude/settings.json`: one runs `npm run check:quick` at the end of a turn and sends a failure back once, the other blocks edits to the env file and any shell command that names it.
 - CI (2026-12-18): `.github/workflows/ci.yml` runs on every push to any branch. It scans git's history with gitleaks first, then runs `npm run check` on Linux with the runner's Google Chrome. If it fails, it uploads the Playwright HTML report, which is only written when `CI` is set. Not yet run on GitHub.
 - Improving the harness (2026-12-18): `docs/IMPROVE.md` has the steps to follow at Deploy, after the review fixes and before the merge. `AGENTS.md` points to it.
+- Dark mode (2026-12-18, `docs/changes/dark-mode/plan.md`): a toggle at the bottom of the left bar, remembered in the browser and applied before the first paint. The dark colors are one block of tokens in `frontend/src/styles.css`; `frontend/src/lib/mode.ts` switches. Light mode was compared with screenshots from before the change, in 26 states, and matches apart from the toggle. Two dark mode contrast problems found while measuring are fixed with tokens of their own: the grey hint text in search boxes and fields (`--placeholder`), and the amount on a nearly full pipeline bar, which gets a dark backing (`--bar-label`). Screenshots of the dashboard and pipeline in both modes are in `docs/changes/dark-mode/`.
 
 ### Changes from the MVP's plan and original spec
 
@@ -99,6 +100,8 @@ Found by a fourth review of the branch, uncommitted changes included, with `docs
 - "Today" is the computer's local date, and times are stored without a time zone (concern 10). This needs revisiting for Render and Supabase.
 - No migrations (concern 12): changing a table means `npm run seed`, which wipes the data.
 - The stage colors come from the brand, and the dataviz palette check flags Marigold and Coral as close for normal vision, and the bright colors as low contrast on white. Every stage mark carries its stage name as a label, so stage never depends on color alone.
+- In dark mode, a card dragged over another card has no visible edge, since both are black.
+- The pipeline panel on the dashboard says expected revenue is "the darker part" of each bar. In dark mode it's the brighter part.
 - `npm run seed` while the app is running works, but the open page shows old data until it's refreshed.
 
 ## Next

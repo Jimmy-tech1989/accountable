@@ -16,7 +16,8 @@ test("colors follow concern 2", () => {
   expect(STAGE_COLORS.qualified.solid).toBe("var(--marigold)");
   expect(STAGE_COLORS.proposal.solid).toBe("var(--coral)");
   expect(STAGE_COLORS.negotiation.solid).toBe("var(--cerulean)");
-  expect(STAGE_COLORS.won.solid).toBe("var(--ink)");
+  expect(STAGE_COLORS.won.solid).toBe("var(--won)");
+  expect(STAGE_COLORS.won.onSolid).toBe("var(--on-won)");
   expect(STAGE_COLORS.lost.solid).toBe("var(--raspberry)");
   expect(STATUS_COLORS.customer.solid).toBe("var(--sea-green)");
   expect(STATUS_COLORS.lead.solid).toBe("var(--marigold)");

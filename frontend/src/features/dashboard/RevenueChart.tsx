@@ -64,12 +64,12 @@ export function RevenueChart({ months }: { months: Month[] }) {
         dot={(p: { cx?: number; cy?: number; index?: number }) =>
           p.index === data.length - 1 && p.cx != null && p.cy != null ? (
             <g key="current">
-              <circle cx={p.cx} cy={p.cy} r={6} fill="var(--sea-green)" stroke="var(--ink)" strokeWidth={3} />
+              <circle cx={p.cx} cy={p.cy} r={6} fill="var(--sea-green)" stroke="var(--midnight)" strokeWidth={3} />
               <text
                 x={p.cx - 10}
                 y={p.cy > LOWEST_DOT ? p.cy - 14 : p.cy + 26}
                 textAnchor="end"
-                stroke="var(--ink)"
+                stroke="var(--midnight)"
                 strokeWidth={5}
                 paintOrder="stroke"
                 style={{ fill: "var(--white)", fontFamily: "var(--font-mono)", fontSize: 12 }}
@@ -81,7 +81,7 @@ export function RevenueChart({ months }: { months: Month[] }) {
             <g key={`d${p.index}`} />
           )
         }
-        activeDot={{ r: 6, fill: "var(--sea-green)", stroke: "var(--ink)", strokeWidth: 3 }}
+        activeDot={{ r: 6, fill: "var(--sea-green)", stroke: "var(--midnight)", strokeWidth: 3 }}
       />
     </AreaChart>
   );

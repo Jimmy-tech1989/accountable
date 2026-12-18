@@ -6,7 +6,6 @@ import "@fontsource/instrument-serif/400.css";
 import "@fontsource/jetbrains-mono/400.css";
 import "@fontsource/jetbrains-mono/500.css";
 import "@fontsource/jetbrains-mono/600.css";
-import "./styles.css";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode } from "react";
@@ -34,8 +33,8 @@ createRoot(document.getElementById("root")!).render(
         toastOptions={{
           style: {
             fontFamily: "var(--font-sans)",
-            background: "var(--ink)",
-            color: "var(--white)",
+            background: "var(--toast)",
+            color: "var(--on-toast)",
             border: "0",
             borderRadius: "var(--radius)",
           },

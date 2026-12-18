@@ -14,13 +14,16 @@
   flex-direction: column;
   align-items: center;
   gap: 6px;
+  /* On a short window the bar scrolls, so the toggle is never cut off. */
+  overflow-y: auto;
 }
 
 .logo {
+  flex: none;
   width: 40px;
   height: 40px;
   border-radius: var(--radius);
-  background: var(--ink);
+  background: var(--midnight);
   color: var(--sea-green);
   display: grid;
   place-items: center;
@@ -40,6 +43,13 @@
   color: var(--ink-muted);
   font-size: 12px;
   font-weight: 500;
+}
+
+.toggle {
+  margin-top: auto;
+  border: 0;
+  background: none;
+  cursor: pointer;
 }
 
 .link:hover {

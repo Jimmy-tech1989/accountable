@@ -5,7 +5,7 @@
 }
 
 .hero {
-  background: var(--ink);
+  background: var(--midnight);
   color: var(--sea-mist);
   border-radius: var(--radius-hero);
   padding: 30px 34px 22px;

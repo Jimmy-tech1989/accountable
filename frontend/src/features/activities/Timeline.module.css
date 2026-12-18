@@ -29,7 +29,7 @@
   border-radius: 50%;
   display: grid;
   place-items: center;
-  color: var(--ink);
+  color: var(--midnight);
 }
 
 .body {
@@ -93,7 +93,7 @@
   box-shadow: inset 0 0 0 2px var(--ink-line);
   display: grid;
   place-items: center;
-  color: var(--ink);
+  color: var(--midnight);
   cursor: pointer;
 }
 

@@ -24,28 +24,28 @@ export const USUAL_PROBABILITY: Record<Stage, number> = {
   lost: 0,
 };
 
-/** Each stage's color as a CSS variable. Open stages follow the brand order; Won is Midnight, Lost Raspberry. */
+/** Each stage's color as a CSS variable. Open stages follow the brand order; Won has its own color, Lost is Raspberry. */
 export const STAGE_COLORS: Record<Stage, { solid: string; tint: string; text: string; onSolid: string }> = {
   new: {
     solid: "var(--sea-green)",
     tint: "var(--sea-green-tint)",
     text: "var(--sea-green-ink)",
-    onSolid: "var(--ink)",
+    onSolid: "var(--midnight)",
   },
   qualified: {
     solid: "var(--marigold)",
     tint: "var(--marigold-tint)",
     text: "var(--marigold-ink)",
-    onSolid: "var(--ink)",
+    onSolid: "var(--midnight)",
   },
-  proposal: { solid: "var(--coral)", tint: "var(--coral-tint)", text: "var(--coral-ink)", onSolid: "var(--ink)" },
+  proposal: { solid: "var(--coral)", tint: "var(--coral-tint)", text: "var(--coral-ink)", onSolid: "var(--midnight)" },
   negotiation: {
     solid: "var(--cerulean)",
     tint: "var(--cerulean-tint)",
     text: "var(--cerulean-ink)",
     onSolid: "var(--white)",
   },
-  won: { solid: "var(--ink)", tint: "var(--ink-tint)", text: "var(--ink)", onSolid: "var(--white)" },
+  won: { solid: "var(--won)", tint: "var(--ink-tint)", text: "var(--ink)", onSolid: "var(--on-won)" },
   lost: {
     solid: "var(--raspberry)",
     tint: "var(--raspberry-tint)",
@@ -61,9 +61,9 @@ export const STATUS_NAMES: Record<Status, string> = { lead: "Lead", qualified: "
 
 /** Customer Sea Green, lead Marigold, qualified Cerulean, as filled tags. */
 export const STATUS_COLORS: Record<Status, { solid: string; onSolid: string }> = {
-  lead: { solid: "var(--marigold)", onSolid: "var(--ink)" },
+  lead: { solid: "var(--marigold)", onSolid: "var(--midnight)" },
   qualified: { solid: "var(--cerulean)", onSolid: "var(--white)" },
-  customer: { solid: "var(--sea-green)", onSolid: "var(--ink)" },
+  customer: { solid: "var(--sea-green)", onSolid: "var(--midnight)" },
 };
 
 export function isOpen(stage: Stage): boolean {

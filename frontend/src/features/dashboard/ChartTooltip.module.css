@@ -1,6 +1,6 @@
 .box {
-  background: var(--panel);
-  color: var(--ink);
+  background: var(--tooltip);
+  color: var(--midnight);
   border-radius: var(--radius-sm);
   box-shadow: var(--shadow-dialog);
   padding: 8px 12px;

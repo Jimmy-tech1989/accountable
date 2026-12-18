@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { CircleDollarSign, LayoutDashboard, Users } from "lucide-react";
 import { NavLink, Outlet } from "react-router";
+import { ModeToggle } from "./ModeToggle";
 import { OrgsIcon, PipelineIcon } from "./RailIcons";
 import styles from "./Layout.module.css";
 
@@ -31,6 +32,7 @@ export function Layout() {
             {label}
           </NavLink>
         ))}
+        <ModeToggle />
       </nav>
       <main className={styles.main}>
         <Outlet />

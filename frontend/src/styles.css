@@ -7,6 +7,7 @@
   --ink-muted: #4c727e;
   --ink-faint: rgba(7, 59, 76, 0.08);
   --ink-line: rgba(7, 59, 76, 0.14);
+  --midnight: #073b4c;
   --sea-mist: #cdd8db;
   --white: #ffffff;
 
@@ -15,6 +16,16 @@
   --coral: #f78c6b;
   --cerulean: #118ab2;
   --raspberry: #ef476f;
+
+  /* Midnight in light mode, but not in dark mode (concerns 13 and 15). */
+  --won: var(--midnight);
+  --on-won: var(--white);
+  --tooltip: var(--white);
+  --toast: var(--midnight);
+  --on-toast: var(--white);
+  --placeholder: #757575;
+  /* Behind the amount on a pipeline bar: only dark mode needs it, as Sea Mist is unreadable on a bright bar. */
+  --bar-label: transparent;
 
   /* Darker shades for small text on white (at least 4.5:1). */
   --sea-green-ink: #04735a;
@@ -56,6 +67,41 @@
   color-scheme: light;
 }
 
+/* Dark mode (R50 to R53): only the tokens that change. lib/mode.ts puts data-mode on <html>. */
+:root[data-mode="dark"] {
+  --page: #04232e;
+  --panel: #000000;
+  --ink: #cdd8db;
+  --ink-muted: #9db3bb;
+  --ink-faint: rgba(205, 216, 219, 0.12);
+  --ink-line: rgba(205, 216, 219, 0.3);
+
+  --won: var(--sea-mist);
+  --on-won: var(--midnight);
+  --tooltip: var(--sea-mist);
+  --toast: var(--sea-mist);
+  --on-toast: var(--midnight);
+  --placeholder: var(--ink-muted);
+  --bar-label: rgba(4, 35, 46, 0.8);
+
+  /* Lighter shades for small text on black, the page and the tints (at least 4.5:1). */
+  --sea-green-ink: #7debc9;
+  --marigold-ink: #ffd88a;
+  --coral-ink: #fbb49d;
+  --cerulean-ink: #6cc7e6;
+  --raspberry-ink: #ff8fa8;
+
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-panel: 0 1px 3px rgba(0, 0, 0, 0.25), 0 8px 24px rgba(0, 0, 0, 0.2);
+  --shadow-hover: 0 2px 8px rgba(0, 0, 0, 0.5);
+  --shadow-lift: 0 14px 30px rgba(0, 0, 0, 0.7);
+  --shadow-dialog: 0 24px 60px rgba(0, 0, 0, 0.5);
+  /* See-through Midnight, so a black dialog stands out from the black panels behind it (concern 15). */
+  --overlay: rgba(7, 59, 76, 0.75);
+
+  color-scheme: dark;
+}
+
 * {
   box-sizing: border-box;
   margin: 0;
@@ -94,6 +140,11 @@ textarea {
   color: inherit;
 }
 
+::placeholder {
+  color: var(--placeholder);
+  opacity: 1;
+}
+
 :focus-visible {
   outline: 2px solid var(--cerulean);
   outline-offset: 2px;
@@ -130,7 +181,7 @@ textarea {
   font-size: 14px;
   cursor: pointer;
   background: var(--sea-green);
-  color: var(--ink);
+  color: var(--midnight);
   white-space: nowrap;
 }
 

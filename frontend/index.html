@@ -5,6 +5,16 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Accountable</title>
+    <!-- Sets the saved mode before the first paint (R51). The key is also in src/lib/mode.ts. -->
+    <script>
+      try {
+        if (localStorage.getItem("accountable-mode") === "dark") document.documentElement.dataset.mode = "dark";
+      } catch {
+        // The browser blocks storage, so the page opens in light mode.
+      }
+    </script>
+    <!-- Linked here, not imported in main.tsx, so the browser waits for the colors before it paints. -->
+    <link rel="stylesheet" href="/src/styles.css" />
   </head>
   <body>
     <div id="root"></div>

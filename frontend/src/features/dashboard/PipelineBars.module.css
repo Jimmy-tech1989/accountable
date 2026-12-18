@@ -50,4 +50,7 @@
   top: 50%;
   transform: translateY(-50%);
   font-size: 12.5px;
+  border-radius: 2px;
+  background: var(--bar-label);
+  box-shadow: 0 0 0 4px var(--bar-label);
 }
