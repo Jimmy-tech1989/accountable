@@ -89,7 +89,7 @@ export function DashboardPage() {
           <h2 id="pipe-title" className="panel-title">
             Open pipeline by stage
           </h2>
-          <p className={`panel-sub ${styles.sub}`}>Value, and expected revenue in the darker part, USD</p>
+          <p className={`panel-sub ${styles.sub}`}>Value, and expected revenue in the solid part, USD</p>
           <PipelineBars stages={d.pipeline} />
         </section>
         <section className="panel" aria-labelledby="funnel-title">

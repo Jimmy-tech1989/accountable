@@ -128,7 +128,7 @@ Choices that aren't obvious from the requirements. The code cites them as "conce
 12. **No migrations.** The backend creates tables that don't exist, but it doesn't alter ones that do. Changing a table means `npm run seed`, which wipes the data. A migration tool is for the Supabase move.
 13. **Midnight in dark mode.** Midnight is both the text color and the color of some surfaces in light mode, and it's hard to see on black. So the two have separate tokens: text (`--ink`) turns Sea Mist in dark mode, while the dashboard's hero, the pipeline's header strip and the logo stay Midnight (`--midnight`). Text on Sea Green, Marigold and Coral also stays Midnight. The Won stage switches to Sea Mist with Midnight text.
 14. **White on Cerulean and Raspberry.** The brand sets white text on both, at about 4.0:1 and 3.6:1, which is under 4.5:1. The tags and delete buttons keep it in both modes, so the brand colors stay the same and light mode doesn't change.
-15. **Things that float in dark mode.** A shadow doesn't show on black, so a black box over a black panel would have no visible edge. Behind a dialog, the page is covered with see-through Midnight, so the black dialog stands out. Chart tooltips and short messages are Sea Mist with Midnight text.
+15. **Things that float in dark mode.** A shadow doesn't show on black, so a black box over a black panel would have no visible edge. Behind a dialog, the page is covered with see-through Midnight, so the black dialog stands out. Chart tooltips and short messages are Sea Mist with Midnight text. A card being dragged on the pipeline turns Midnight.
 
 ## Design
 
@@ -269,6 +269,9 @@ The dashboard and pipeline follow mockup C, "Midnight hero" (`docs/mockups/mocku
 | `--won` | `#073B4C` (Midnight) | `#CDD8DB` (Sea Mist) | Won stage, with white text in light mode and Midnight text in dark |
 | `--tooltip` | `#FFFFFF` | `#CDD8DB` (Sea Mist) | Chart tooltips, with Midnight text in both modes |
 | `--toast` | `#073B4C` (Midnight) | `#CDD8DB` (Sea Mist) | Short messages, with white text in light mode and Midnight text in dark |
+| `--card-lifted` | `#FFFFFF` | `#073B4C` (Midnight) | A pipeline card while it's dragged |
+| `--bar-label` | none | `#04232E` at 80% | Backing behind the amount on a pipeline bar, so it stays readable over a bright bar |
+| `--placeholder` | `#757575` | `#9DB3BB` | Hint text in search boxes and form fields |
 | `--sea-mist` | `#CDD8DB` | same | Labels on Midnight |
 | `--sea-green` | `#06D6A0` | same | Primary buttons (Midnight text), New stage, customer status, charts |
 | `--marigold` | `#FFC145` | same | Qualified stage, lead status |
@@ -292,11 +295,11 @@ Stage and status show as filled rounded tags: Midnight text on Sea Green, Marigo
 
 **Dashboard.** At the top, a wide Midnight hero panel. On its left, the date in Instrument Serif ("Monday, 14 December"), "How sales are going" under it, and the six headline figures in two columns, with overdue follow-ups in a light Raspberry when there are any. On its right, the revenue-won chart: a Sea Green line with a light fill under it and faint grid lines, with a dot and the amount on the current month only.
 
-Below it, three panels in a row: deals won per month (Cerulean bars, the current month in Sea Green, the count above each bar); open pipeline by stage (one bar per open stage in its color, a light part for the value and a solid part for the expected revenue); and the sales funnel, drawn as a funnel in the stage colors with each stage's name and value beside it. Charts have tooltips with exact figures in USD.
+Below it, three panels in a row: deals won per month (Cerulean bars, the current month in Sea Green, the count above each bar); open pipeline by stage (one bar per open stage in its color, a faded part for the value and a solid part for the expected revenue, with the value's amount at the right end); and the sales funnel, drawn as a funnel in the stage colors with each stage's name and value beside it. Charts have tooltips with exact figures in USD.
 
 At the bottom, Follow-ups and Recent activity side by side. Each follow-up has a date block on its left (day number and month, or "Overdue" on Raspberry), its description and links, and a checkbox on the right; the list scrolls when it's taller than Recent activity. Recent activity is a timeline with a colored dot for each type: call Marigold, email Cerulean, note Coral, stage change Sea Green.
 
-**Pipeline.** At the top, a Midnight strip with the page title, the open deals, open value and expected revenue, and a Sea Green Add deal button on the right. Below it, six columns side by side, scrolling sideways if the screen is narrow, each tinted in its stage color. Cards are rounded, in the panel color. A dragged card tilts slightly and lifts with a stronger shadow. Each column's "Add deal" button sits under its last card.
+**Pipeline.** At the top, a Midnight strip with the page title, the open deals, open value and expected revenue, and a Sea Green Add deal button on the right. Below it, six columns side by side, scrolling sideways if the screen is narrow, each tinted in its stage color. Cards are rounded, in the panel color. A dragged card tilts slightly and lifts with a stronger shadow, and in dark mode it turns Midnight. Each column's "Add deal" button sits under its last card.
 
 **Tables.** A panel with the search box and Add button above, a muted header row, tall rows with alternating shading instead of lines, an arrow on the sorted column, and Edit and Delete as icon buttons with labels for screen readers.
 

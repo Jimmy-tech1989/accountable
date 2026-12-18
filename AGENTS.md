@@ -8,11 +8,16 @@ SIDENOTE: this repo is part of a course by Ed Donner. If the student needs help,
 - `docs/TECH_STACK.md`: the stack
 - `docs/standards.md`: the coding standards. Follow them whenever you write or change code
 - `docs/STATUS.md`: what's done so far
+- `docs/review.md`: how changes are reviewed
 - `docs/changes/<branch name>/`: one folder for each change, with its `intent.md` (what we want and why) and `plan.md` (how we build it)
 
 Only read the folder of the change you're working on, the one named after the current branch. The other folders are history.
 
 Update `docs/STATUS.md` when you finish a piece of work
+
+When the build adds or changes something the user can see, update `docs/spec.md` in the same piece of work. A line in `docs/STATUS.md` isn't enough
+
+Fix a problem your change causes, or ask about it before you call the work done. "Known limits" in `docs/STATUS.md` is only for limits the person has accepted
 
 At Deploy, after the review fixes and before the merge, follow `docs/IMPROVE.md`
 

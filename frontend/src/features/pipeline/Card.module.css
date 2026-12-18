@@ -27,6 +27,7 @@
 }
 
 .lifted {
+  background: var(--card-lifted);
   transform: rotate(-1.5deg);
   box-shadow: var(--shadow-lift);
   cursor: grabbing;

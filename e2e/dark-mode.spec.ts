@@ -121,6 +121,21 @@ test("dialogs, form fields, tooltips and messages are dark too (R52)", async ({ 
   await expect(message).toHaveCSS("color", MIDNIGHT);
 });
 
+test("a dragged card stands out from the black cards under it (concern 15)", async ({ page }) => {
+  await openInDarkMode(page, "/pipeline");
+  const cards = page.getByTestId("deal-card");
+  await expect(cards.first()).toHaveCSS("background-color", BLACK);
+  await cards.first().hover();
+  await page.mouse.down();
+  await cards.nth(1).hover({ force: true });
+
+  await expect(page.getByTestId("dragged-card")).toHaveCSS("background-color", MIDNIGHT);
+  expect(await lowContrastText(page)).toEqual([]);
+
+  await page.keyboard.press("Escape");
+  await page.mouse.up();
+});
+
 /**
  * The small text on the page with less than 4.5:1 contrast. It looks through see-through
  * backgrounds to the element behind, but can't see one element drawn over another.

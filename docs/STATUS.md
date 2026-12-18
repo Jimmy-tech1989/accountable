@@ -1,6 +1,6 @@
 # Status
 
-The MVP in `docs/changes/mvp/plan.md` is built: all seven phases. What's left is the Linux and Windows check (see Next).
+The MVP is built. Dark mode is built on the `dark-mode` branch and reviewed, with the findings fixed. The Linux and Windows check is also left (see Next).
 
 ## How to run it
 
@@ -94,14 +94,22 @@ Found by a fourth review of the branch, uncommitted changes included, with `docs
 | A half-typed date was dropped and the form still said it saved: a new follow-up was lost, and a deal's close date was wiped (R16) | Important | Fixed: the form points out a date or time with a part missing, and a year that isn't four digits |
 | Pipeline: Cmd-click on a card's name opened the deal in a new tab and in the board's own tab too | Nit | Fixed: only the new tab opens |
 
+## Review findings, dark mode (2026-12-18)
+
+Found by reviewing the `dark-mode` branch against `main` with `docs/review.md`. `npm run check` passed.
+
+| Finding | Kind | State |
+| --- | --- | --- |
+| The dashboard's pipeline panel says expected revenue is "the darker part" of each bar, but in dark mode it's the brighter part | Important | Fixed: it says "the solid part", in both modes |
+| In dark mode, a card dragged over another card has no visible edge, since both are black (concern 15) | Nit | Fixed: a dragged card turns Midnight in dark mode (`--card-lifted`), with an end-to-end test |
+| The dark backing behind the pipeline bar amounts (`--bar-label`) and the hint text color (`--placeholder`) aren't in `docs/spec.md` | Nit | Fixed: both are in the spec's color tokens |
+
 ## Known limits
 
 - Sample data is written relative to the day it was seeded (concern 9). Weeks later, follow-ups that were coming up become overdue and the charts drift. `npm run seed` brings it back.
 - "Today" is the computer's local date, and times are stored without a time zone (concern 10). This needs revisiting for Render and Supabase.
 - No migrations (concern 12): changing a table means `npm run seed`, which wipes the data.
 - The stage colors come from the brand, and the dataviz palette check flags Marigold and Coral as close for normal vision, and the bright colors as low contrast on white. Every stage mark carries its stage name as a label, so stage never depends on color alone.
-- In dark mode, a card dragged over another card has no visible edge, since both are black.
-- The pipeline panel on the dashboard says expected revenue is "the darker part" of each bar. In dark mode it's the brighter part.
 - `npm run seed` while the app is running works, but the open page shows old data until it's refreshed.
 
 ## Next

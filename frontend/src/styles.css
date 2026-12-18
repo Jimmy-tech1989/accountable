@@ -26,6 +26,7 @@
   --placeholder: #757575;
   /* Behind the amount on a pipeline bar: only dark mode needs it, as Sea Mist is unreadable on a bright bar. */
   --bar-label: transparent;
+  --card-lifted: var(--panel);
 
   /* Darker shades for small text on white (at least 4.5:1). */
   --sea-green-ink: #04735a;
@@ -83,6 +84,8 @@
   --on-toast: var(--midnight);
   --placeholder: var(--ink-muted);
   --bar-label: rgba(4, 35, 46, 0.8);
+  /* A dragged card stands out from the black cards under it (concern 15). */
+  --card-lifted: var(--midnight);
 
   /* Lighter shades for small text on black, the page and the tints (at least 4.5:1). */
   --sea-green-ink: #7debc9;
