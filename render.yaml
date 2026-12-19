@@ -8,7 +8,7 @@ services:
     plan: free
     # TO CONFIRM before the service is created: use the one nearest the Supabase project.
     # It cannot be changed afterwards.
-    region: oregon
+    region: frankfurt
     # Deploys a commit once its CI checks pass
     autoDeployTrigger: checksPass
     # --include=dev: Vite and TypeScript are needed even if NODE_ENV is production.
