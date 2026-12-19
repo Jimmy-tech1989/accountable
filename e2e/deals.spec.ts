@@ -1,4 +1,4 @@
-import { API, apiGet, dialog, expect, reseed, tableNames, test } from "./helpers";
+import { apiGet, apiSend, dialog, expect, reseed, tableNames, test } from "./helpers";
 
 test.beforeAll(reseed);
 
@@ -80,7 +80,7 @@ test("the main contact stays picked when the organization changes", async ({ pag
 
 test("changing the stage and changing it back keeps a probability set by hand (R11)", async ({ page }) => {
   const deal = (await apiGet<Deal[]>(page, "/deals")).find((d) => d.name === "ERP integration")!;
-  await page.request.put(`${API}/deals/${deal.id}`, { data: { ...deal, probability: 55 } });
+  await apiSend(page, "PUT", `/deals/${deal.id}`, { ...deal, probability: 55 });
   await page.goto(`/deals/${deal.id}`);
   await page.getByRole("button", { name: "Edit", exact: true }).click();
   const probability = dialog(page).getByLabel("Probability of close (%)");

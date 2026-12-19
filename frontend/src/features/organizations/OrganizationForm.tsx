@@ -1,10 +1,10 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
-import { applyServerErrors, TextAreaField, TextField } from "../../components/fields";
+import { TextAreaField, TextField } from "../../components/fields";
 import { FormDialog } from "../../components/FormDialog";
+import { useRecordForm } from "../../components/SaveConflict";
 import type { Organization } from "../../types";
 import { useSaveOrganization, type OrganizationBody } from "./queries";
 
@@ -46,22 +46,23 @@ export function OrganizationForm({ open, ...props }: Props) {
 
 function OrganizationFormDialog({ onOpenChange, organization, onSaved }: Omit<Props, "open">) {
   const save = useSaveOrganization();
-  const [formError, setFormError] = useState<string | null>(null);
   const form = useForm<OrganizationValues>({
     resolver: zodResolver(organizationSchema),
     defaultValues: initial(organization),
   });
-  const { register, handleSubmit, setError, setFocus, formState } = form;
+  const { register, setFocus, formState } = form;
 
-  const onSubmit = handleSubmit(async (values) => {
-    try {
-      const saved = await save.mutateAsync({ id: organization?.id, body: toOrganizationBody(values) });
+  const { onSubmit, formError, conflict } = useRecordForm({
+    form,
+    noun: "organization",
+    record: organization,
+    toValues: initial,
+    save: (values, opened, version) => save.mutateAsync({ id: opened?.id, version, body: toOrganizationBody(values) }),
+    onSaved: (saved) => {
       toast("Organization saved");
       onOpenChange(false);
       onSaved?.(saved);
-    } catch (e) {
-      setFormError(applyServerErrors(e, setError, Object.keys(values)) || null);
-    }
+    },
   });
 
   return (
@@ -72,6 +73,7 @@ function OrganizationFormDialog({ onOpenChange, organization, onSaved }: Omit<Pr
       onSubmit={onSubmit}
       submitting={save.isPending}
       formError={formError}
+      conflict={conflict}
     >
       <TextField className="wide" label="Name" error={formState.errors.name?.message} {...register("name")} />
       <TextField label="Industry" error={formState.errors.industry?.message} {...register("industry")} />

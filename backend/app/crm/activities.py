@@ -8,15 +8,27 @@ from datetime import date, datetime
 from fastapi import APIRouter, HTTPException
 from sqlalchemy import Connection, and_, false, or_, select
 
-from app.crm.schemas import ActivityIn, DoneIn, RecordId, field_error, not_found
-from app.crm.tables import activities, contacts, deals
-from app.db import Db, Today, insert_row, writing
+from app.crm.schemas import (
+    ActivityEdit,
+    ActivityIn,
+    DoneIn,
+    RecordId,
+    check_version,
+    field_error,
+    not_found,
+    record,
+    save_change,
+    with_people,
+)
+from app.crm.tables import activities, added, contacts, deals
+from app.db import Db, Now, Today, insert_row, writing
+from app.people import Me, Person
 
 router = APIRouter(tags=["activities"])
 
 
 def activity_query():
-    return (
+    query = (
         select(
             activities,
             contacts.c.name.label("contact_name"),
@@ -29,6 +41,7 @@ def activity_query():
         )
         .order_by(activities.c.occurred_at.desc(), activities.c.id.desc())
     )
+    return with_people(query, activities)
 
 
 def is_overdue(follow_up_date: date | None, done: bool, on: date) -> bool:
@@ -37,9 +50,7 @@ def is_overdue(follow_up_date: date | None, done: bool, on: date) -> bool:
 
 
 def to_dict(row, on: date) -> dict:
-    data = dict(row._mapping)
-    data.pop("created_at", None)
-    data.pop("updated_at", None)
+    data = record(row)
     data["overdue"] = data["type"] != "stage_change" and is_overdue(data["follow_up_date"], data["done"], on)
     return data
 
@@ -72,22 +83,22 @@ def check_links(conn: Connection, body: ActivityIn) -> None:
         raise field_error("deal_id", "That deal no longer exists")
 
 
-def editable(conn: Connection, activity_id: int) -> None:
-    row = conn.execute(select(activities.c.type).where(activities.c.id == activity_id)).first()
-    if row is None:
-        raise not_found("Activity")
-    if row.type == "stage_change":
+def get_editable(conn: Connection, activity_id: int, on: date) -> dict:
+    activity = get_activity(conn, activity_id, on)
+    if activity["type"] == "stage_change":
         raise HTTPException(409, detail="Stage changes are written by the app and can't be changed")
+    return activity
 
 
-def stage_change_entry(conn: Connection, deal_id: int, old: str, new: str, at: datetime) -> None:
-    """R12: an entry such as "Moved from Proposal to Negotiation" on the deal, dated now."""
+def stage_change_entry(conn: Connection, deal_id: int, old: str, new: str, me: Person, at: datetime) -> None:
+    """R12: an entry such as "Moved from Proposal to Negotiation" on the deal, dated now and added by the mover."""
     conn.execute(
         activities.insert().values(
             type="stage_change",
             deal_id=deal_id,
             description=f"Moved from {old.capitalize()} to {new.capitalize()}",
             occurred_at=at,
+            **added(me.id, at),
         )
     )
 
@@ -116,31 +127,36 @@ def create_activity(
     body: ActivityIn,
     engine: Db,
     on: Today,
+    me: Me,
+    at: Now,
 ) -> dict:
     with writing(engine) as conn:
         check_links(conn, body)
-        new_id = insert_row(conn, activities, **body.model_dump())
+        new_id = insert_row(conn, activities, **body.model_dump(), **added(me.id, at))
         return get_activity(conn, new_id, on)
 
 
 @router.put("/activities/{activity_id}")
 def update_activity(
     activity_id: RecordId,
-    body: ActivityIn,
+    body: ActivityEdit,
     engine: Db,
     on: Today,
+    me: Me,
+    at: Now,
 ) -> dict:
     with writing(engine) as conn:
-        editable(conn, activity_id)
+        current = get_editable(conn, activity_id, on)
+        check_version(current, body.version)
         check_links(conn, body)
-        conn.execute(activities.update().where(activities.c.id == activity_id).values(**body.model_dump()))
+        save_change(conn, activities, current, me, at, **body.model_dump(exclude={"version"}))
         return get_activity(conn, activity_id, on)
 
 
 @router.delete("/activities/{activity_id}", status_code=204)
-def delete_activity(activity_id: RecordId, engine: Db) -> None:
+def delete_activity(activity_id: RecordId, engine: Db, on: Today) -> None:
     with writing(engine) as conn:
-        editable(conn, activity_id)
+        get_editable(conn, activity_id, on)
         conn.execute(activities.delete().where(activities.c.id == activity_id))
 
 
@@ -150,8 +166,10 @@ def set_done(
     body: DoneIn,
     engine: Db,
     on: Today,
+    me: Me,
+    at: Now,
 ) -> dict:
     with writing(engine) as conn:
-        editable(conn, activity_id)
-        conn.execute(activities.update().where(activities.c.id == activity_id).values(done=body.done))
+        current = get_editable(conn, activity_id, on)
+        save_change(conn, activities, current, me, at, done=body.done)
         return get_activity(conn, activity_id, on)

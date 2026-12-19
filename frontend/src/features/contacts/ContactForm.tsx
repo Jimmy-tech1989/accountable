@@ -1,10 +1,10 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
-import { applyServerErrors, SelectField, TextField } from "../../components/fields";
+import { SelectField, TextField } from "../../components/fields";
 import { FormDialog } from "../../components/FormDialog";
+import { useRecordForm } from "../../components/SaveConflict";
 import { STATUS_NAMES, STATUSES } from "../../lib/stages";
 import type { Contact } from "../../types";
 import { useOrganizations } from "../organizations/queries";
@@ -61,22 +61,24 @@ export function ContactForm({ open, ...props }: Props) {
 function ContactFormDialog({ onOpenChange, contact }: Omit<Props, "open">) {
   const save = useSaveContact();
   const organizations = useOrganizations();
-  const [formError, setFormError] = useState<string | null>(null);
-  const { register, control, handleSubmit, setError, setFocus, formState } = useForm<ContactValues>({
+  const form = useForm<ContactValues>({
     resolver: zodResolver(contactSchema),
     defaultValues: initial(contact),
   });
+  const { register, control, setFocus, formState } = form;
   const errors = formState.errors;
   const organizationId = useWatch({ control, name: "organization_id" });
 
-  const onSubmit = handleSubmit(async (values) => {
-    try {
-      await save.mutateAsync({ id: contact?.id, body: toContactBody(values) });
+  const { onSubmit, formError, conflict } = useRecordForm({
+    form,
+    noun: "contact",
+    record: contact,
+    toValues: (current: Contact) => initial(current),
+    save: (values, opened, version) => save.mutateAsync({ id: opened?.id, version, body: toContactBody(values) }),
+    onSaved: () => {
       toast("Contact saved");
       onOpenChange(false);
-    } catch (e) {
-      setFormError(applyServerErrors(e, setError, Object.keys(values)) || null);
-    }
+    },
   });
 
   return (
@@ -87,6 +89,7 @@ function ContactFormDialog({ onOpenChange, contact }: Omit<Props, "open">) {
       onSubmit={onSubmit}
       submitting={save.isPending}
       formError={formError}
+      conflict={conflict}
     >
       <TextField className="wide" label="Name" error={errors.name?.message} {...register("name")} />
       <TextField label="Email" type="email" error={errors.email?.message} {...register("email")} />

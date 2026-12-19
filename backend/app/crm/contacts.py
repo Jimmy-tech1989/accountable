@@ -5,33 +5,39 @@ from sqlalchemy import Connection, func, select
 
 from app.crm.activities import timeline
 from app.crm.deals import deal_rows
-from app.crm.schemas import ContactIn, RecordId, Status, field_error, not_found
-from app.crm.tables import activities, contacts, deals, organizations
-from app.db import Db, Today, insert_row, writing
+from app.crm.schemas import (
+    ContactEdit,
+    ContactIn,
+    RecordId,
+    Status,
+    check_version,
+    field_error,
+    not_found,
+    record,
+    save_change,
+    with_people,
+)
+from app.crm.tables import activities, added, contacts, deals, organizations
+from app.db import Db, Now, Today, insert_row, writing
+from app.people import Me
 
 router = APIRouter(tags=["contacts"])
 
 
 def contact_query():
-    return (
+    query = (
         select(contacts, organizations.c.name.label("organization_name"))
         .select_from(contacts.outerjoin(organizations, contacts.c.organization_id == organizations.c.id))
         .order_by(contacts.c.name, contacts.c.id)
     )
-
-
-def to_dict(row) -> dict:
-    data = dict(row._mapping)
-    data.pop("created_at", None)
-    data.pop("updated_at", None)
-    return data
+    return with_people(query, contacts)
 
 
 def contact_rows(conn: Connection, where=None) -> list[dict]:
     query = contact_query()
     if where is not None:
         query = query.where(where)
-    return [to_dict(r) for r in conn.execute(query)]
+    return [record(r) for r in conn.execute(query)]
 
 
 def get_contact(conn: Connection, contact_id: int) -> dict:
@@ -56,10 +62,10 @@ def list_contacts(engine: Db, status: Status | None = None) -> list[dict]:
 
 
 @router.post("/contacts", status_code=201)
-def create_contact(body: ContactIn, engine: Db) -> dict:
+def create_contact(body: ContactIn, engine: Db, me: Me, at: Now) -> dict:
     with writing(engine) as conn:
         check_links(conn, body)
-        new_id = insert_row(conn, contacts, **body.model_dump())
+        new_id = insert_row(conn, contacts, **body.model_dump(), **added(me.id, at))
         return get_contact(conn, new_id)
 
 
@@ -73,11 +79,12 @@ def read_contact(contact_id: RecordId, engine: Db, on: Today) -> dict:
 
 
 @router.put("/contacts/{contact_id}")
-def update_contact(contact_id: RecordId, body: ContactIn, engine: Db) -> dict:
+def update_contact(contact_id: RecordId, body: ContactEdit, engine: Db, me: Me, at: Now) -> dict:
     with writing(engine) as conn:
-        get_contact(conn, contact_id)
+        current = get_contact(conn, contact_id)
+        check_version(current, body.version)
         check_links(conn, body)
-        conn.execute(contacts.update().where(contacts.c.id == contact_id).values(**body.model_dump()))
+        save_change(conn, contacts, current, me, at, **body.model_dump(exclude={"version"}))
         return get_contact(conn, contact_id)
 
 

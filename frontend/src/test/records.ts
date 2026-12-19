@@ -1,9 +1,19 @@
 // Records as the API returns them, each with plain defaults a test can override.
 import type { DashboardData } from "../features/dashboard/queries";
-import type { Activity, Contact, Deal, Organization } from "../types";
+import type { Activity, Contact, Deal, Organization, Tracked } from "../types";
+
+/** Added by Ed and never changed. */
+const tracked: Tracked = {
+  version: 1,
+  created_at: "2026-06-01T08:00:00Z",
+  created_by_name: "Ed Donner",
+  updated_at: "2026-06-01T08:00:00Z",
+  updated_by_name: "Ed Donner",
+};
 
 export function anOrganization(fields: Partial<Organization> = {}): Organization {
   return {
+    ...tracked,
     id: 1,
     name: "Northwind Ltd",
     website: "northwind.example.com",
@@ -18,6 +28,7 @@ export function anOrganization(fields: Partial<Organization> = {}): Organization
 
 export function aContact(fields: Partial<Contact> = {}): Contact {
   return {
+    ...tracked,
     id: 3,
     name: "Ada Lane",
     email: "ada@example.com",
@@ -32,6 +43,7 @@ export function aContact(fields: Partial<Contact> = {}): Contact {
 
 export function aDeal(fields: Partial<Deal> = {}): Deal {
   return {
+    ...tracked,
     id: 8,
     name: "ERP integration",
     organization_id: 1,
@@ -51,6 +63,7 @@ export function aDeal(fields: Partial<Deal> = {}): Deal {
 
 export function anActivity(fields: Partial<Activity> = {}): Activity {
   return {
+    ...tracked,
     id: 20,
     type: "call",
     contact_id: 3,
@@ -58,7 +71,7 @@ export function anActivity(fields: Partial<Activity> = {}): Activity {
     deal_id: 8,
     deal_name: "ERP integration",
     description: "Talked about pricing",
-    occurred_at: "2026-06-10T09:30:15",
+    occurred_at: "2026-06-10T09:30:15Z",
     follow_up_date: null,
     done: false,
     overdue: false,

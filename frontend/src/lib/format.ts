@@ -61,19 +61,36 @@ export function percent(value: number): string {
   return `${value}%`;
 }
 
-/** Parse "2026-12-17" as a local date, never shifted by time zone. */
+const pad = (n: number) => String(n).padStart(2, "0");
+
+/** The local day: a plain "2026-12-17" is never shifted by time zone, and a UTC time gives the day it falls on here. */
 export function parseDate(iso: string): Date {
-  const [y, m, d] = iso.slice(0, 10).split("-").map(Number);
+  if (iso.includes("T")) return startOfDay(new Date(iso));
+  const [y, m, d] = iso.split("-").map(Number);
   return new Date(y, m - 1, d);
+}
+
+function startOfDay(date: Date): Date {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate());
 }
 
 /** "2026-12-17" for a local date. */
 export function isoDate(date: Date): string {
-  const pad = (n: number) => String(n).padStart(2, "0");
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
-/** "20 Feb 2027". */
+/** "2026-12-17T10:42:15" on the user's own clock, for a UTC time from the API (R65). */
+export function utcToLocal(utc: string): string {
+  const d = new Date(utc);
+  return `${isoDate(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+}
+
+/** The other way: "2026-12-17T10:42" on the user's own clock to "2026-12-17T09:42:00Z" for the API. */
+export function localToUtc(local: string): string {
+  return new Date(local).toISOString().replace(/\.\d+Z$/, "Z");
+}
+
+/** "20 Feb 2027", for a plain date or a UTC time. */
 export function formatDate(iso: string | null | undefined): string {
   if (!iso) return "";
   const d = parseDate(iso);
@@ -88,16 +105,13 @@ export function shortDate(iso: string | null | undefined, today: Date = new Date
   return d.getFullYear() === today.getFullYear() ? base : `${base} ${d.getFullYear()}`;
 }
 
-/** "Today, 10:42", "Yesterday, 16:05", "9 Dec, 16:05" or "9 Dec 2025, 16:05". */
-export function dateTime(iso: string, today: Date = new Date()): string {
-  const [day, time = "00:00"] = iso.split("T");
-  const hhmm = time.slice(0, 5);
-  const d = parseDate(day);
-  const startOfToday = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-  const diffDays = Math.round((startOfToday.getTime() - d.getTime()) / 86_400_000);
+/** A UTC time on the user's own clock: "Today, 10:42", "Yesterday, 16:05", "9 Dec, 16:05" or "9 Dec 2025, 16:05". */
+export function dateTime(utc: string, today: Date = new Date()): string {
+  const hhmm = utcToLocal(utc).slice(11, 16);
+  const diffDays = Math.round((startOfDay(today).getTime() - parseDate(utc).getTime()) / 86_400_000);
   if (diffDays === 0) return `Today, ${hhmm}`;
   if (diffDays === 1) return `Yesterday, ${hhmm}`;
-  return `${shortDate(day, today)}, ${hhmm}`;
+  return `${shortDate(utc, today)}, ${hhmm}`;
 }
 
 /** The dashboard's date line: "Thursday, 17 December". */

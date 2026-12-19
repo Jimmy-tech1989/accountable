@@ -34,7 +34,8 @@ def test_get_with_organization_deals_and_timeline(api, client):
 
 def test_update(api, client):
     contact = api.contact("Ada")
-    response = client.put(f"/api/contacts/{contact['id']}", json={"name": "Ada Lane", "status": "customer"})
+    edit = {"name": "Ada Lane", "status": "customer", "version": contact["version"]}
+    response = client.put(f"/api/contacts/{contact['id']}", json=edit)
     assert response.json()["status"] == "customer"
     assert client.get(f"/api/contacts/{contact['id']}").json()["name"] == "Ada Lane"
 

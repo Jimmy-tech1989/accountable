@@ -19,7 +19,9 @@ export function ContactPage() {
   const [deleting, setDeleting] = useState(false);
   const [logging, setLogging] = useState(false);
 
-  if (!contact.data || isMissing(contact.error)) return <RecordFallback what="contact" error={contact.error} />;
+  // An open form stays, to say itself that the record was deleted (R67).
+  if (!contact.data || (isMissing(contact.error) && !editing))
+    return <RecordFallback what="contact" error={contact.error} />;
   const c = contact.data;
   const notSet = <span className="muted">Not set</span>;
 
@@ -28,6 +30,7 @@ export function ContactPage() {
       <RecordLayout
         kind="Contact"
         name={c.name}
+        record={c}
         tags={<StatusTag status={c.status} />}
         back={{ to: "/contacts", label: "Contacts" }}
         onEdit={() => setEditing(true)}

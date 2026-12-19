@@ -26,7 +26,7 @@ export function RecordFallback({ what, error }: { what: string; error: unknown }
   if (isMissing(error)) return <NotFound what={what} />;
   return (
     <p className="muted" role="alert">
-      Couldn't load this {what}. Check that Accountable is still running, then refresh the page.
+      Couldn't load this {what}. Check your connection and try again.
     </p>
   );
 }

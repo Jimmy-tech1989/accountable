@@ -21,7 +21,8 @@ export function OrganizationPage() {
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
-  if (!org.data || isMissing(org.error)) return <RecordFallback what="organization" error={org.error} />;
+  // An open form stays, to say itself that the record was deleted (R67).
+  if (!org.data || (isMissing(org.error) && !editing)) return <RecordFallback what="organization" error={org.error} />;
   const o = org.data;
 
   return (
@@ -29,6 +30,7 @@ export function OrganizationPage() {
       <RecordLayout
         kind="Organization"
         name={o.name}
+        record={o}
         back={{ to: "/organizations", label: "Organizations" }}
         onEdit={() => setEditing(true)}
         onDelete={() => setDeleting(true)}

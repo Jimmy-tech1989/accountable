@@ -1,7 +1,17 @@
-import { activityDefaults, activitySchema, pickerGroups, toActivityBody, type ActivityValues } from "./ActivityForm";
+import {
+  activityDefaults,
+  activitySchema,
+  activityValues,
+  pickerGroups,
+  toActivityBody,
+  type ActivityValues,
+} from "./ActivityForm";
+import { anActivity } from "../../test/records";
 import type { Contact, Deal } from "../../types";
 
+// The tests run in New York, five hours behind UTC in December.
 const now = new Date(2026, 11, 17, 9, 5);
+const startedAt = "2026-12-17T14:05:42Z";
 const base: ActivityValues = { ...activityDefaults({ contactId: 3 }, now), description: "Called about pricing" };
 
 function errors(values: Partial<ActivityValues>) {
@@ -35,12 +45,12 @@ test("logged from a deal page, the deal is filled in", () => {
 });
 
 test("the body sent to the backend", () => {
-  expect(toActivityBody({ ...base, deal_id: "8", follow_up_date: "2026-12-20" })).toEqual({
+  expect(toActivityBody({ ...base, deal_id: "8", follow_up_date: "2026-12-20" }, startedAt)).toEqual({
     type: "call",
     contact_id: 3,
     deal_id: 8,
     description: "Called about pricing",
-    occurred_at: "2026-12-17T09:05:00",
+    occurred_at: startedAt,
     follow_up_date: "2026-12-20",
     done: false,
   });
@@ -57,15 +67,28 @@ test("from a contact, the deal picker lists that contact's deals first", () => {
   expect(dealGroups[1].options).toEqual([{ value: "1", label: "Not hers" }]);
 });
 
+test("an activity's time is shown on the user's own clock, on the day it was there (R65)", () => {
+  expect(activityValues(anActivity({ occurred_at: "2026-12-18T02:30:15Z" }))).toMatchObject({
+    date: "2026-12-17",
+    time: "21:30",
+  });
+});
+
 test("an untouched time keeps its seconds, so the entry sorts after what came just before it", () => {
-  const stamp = "2026-12-17T09:05:42";
-  expect(toActivityBody(base, stamp).occurred_at).toBe(stamp);
-  expect(toActivityBody({ ...base, time: "08:30" }, stamp).occurred_at).toBe("2026-12-17T08:30:00");
-  expect(toActivityBody({ ...base, date: "2026-12-16" }, stamp).occurred_at).toBe("2026-12-16T09:05:00");
+  const sentAt = (values: Partial<ActivityValues>) => toActivityBody({ ...base, ...values }, startedAt).occurred_at;
+  expect(sentAt({})).toBe(startedAt);
+  expect(sentAt({ time: "08:30" })).toBe("2026-12-17T13:30:00Z");
+  expect(sentAt({ date: "2026-12-16" })).toBe("2026-12-16T14:05:00Z");
+});
+
+test("an untouched time in the hour that happens twice stays the one it was", () => {
+  // 01:30 comes round twice on 1 November 2026: at 05:30 UTC and again at 06:30.
+  for (const occurred_at of ["2026-11-01T05:30:15Z", "2026-11-01T06:30:15Z"]) {
+    expect(toActivityBody(activityValues(anActivity({ occurred_at })), occurred_at).occurred_at).toBe(occurred_at);
+  }
 });
 
 test("a cleared time means the moment the form started with, not midnight (concern 4)", () => {
-  const stamp = "2026-12-17T09:05:42";
-  expect(toActivityBody({ ...base, time: "" }, stamp).occurred_at).toBe(stamp);
-  expect(toActivityBody({ ...base, date: "2026-12-16", time: "" }, stamp).occurred_at).toBe("2026-12-16T09:05:00");
+  expect(toActivityBody({ ...base, time: "" }, startedAt).occurred_at).toBe(startedAt);
+  expect(toActivityBody({ ...base, date: "2026-12-16", time: "" }, startedAt).occurred_at).toBe("2026-12-16T14:05:00Z");
 });

@@ -1,11 +1,14 @@
 import { Pencil, Trash2 } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
+import { formatDate } from "../lib/format";
+import type { Tracked } from "../types";
 import styles from "./RecordLayout.module.css";
 
 type Props = {
   kind: string;
   name: string;
+  record: Tracked;
   back: { to: string; label: string };
   facts: ReactNode;
   tags?: ReactNode;
@@ -17,7 +20,7 @@ type Props = {
 };
 
 /** The shape every record page shares (spec, Record pages): header panel, then details left and timeline right. */
-export function RecordLayout({ kind, name, back, facts, tags, actions, onEdit, onDelete, left, right }: Props) {
+export function RecordLayout({ kind, name, record, back, facts, tags, actions, onEdit, onDelete, left, right }: Props) {
   return (
     <>
       <Link to={back.to} className={styles.back}>
@@ -42,10 +45,29 @@ export function RecordLayout({ kind, name, back, facts, tags, actions, onEdit, o
         </div>
       </section>
       <div className={styles.columns}>
-        <div className={styles.left}>{left}</div>
+        <div className={styles.left}>
+          {left}
+          <History record={record} />
+        </div>
         <div>{right}</div>
       </div>
     </>
+  );
+}
+
+/** R57: who added the record, and who last changed it once it has been. */
+function History({ record }: { record: Tracked }) {
+  return (
+    <div className={styles.history}>
+      <p>
+        Added by {record.created_by_name}, <span className="num">{formatDate(record.created_at)}</span>
+      </p>
+      {record.version > 1 && (
+        <p>
+          Last changed by {record.updated_by_name}, <span className="num">{formatDate(record.updated_at)}</span>
+        </p>
+      )}
+    </div>
   );
 }
 

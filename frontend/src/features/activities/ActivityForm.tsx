@@ -4,16 +4,10 @@ import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 import { withDateCheck } from "../../components/dateCheck";
-import {
-  applyServerErrors,
-  DateField,
-  SelectField,
-  TextAreaField,
-  TextField,
-  type OptionGroup,
-} from "../../components/fields";
+import { DateField, SelectField, TextAreaField, TextField, type OptionGroup } from "../../components/fields";
 import { FormDialog } from "../../components/FormDialog";
-import { isoDate } from "../../lib/format";
+import { useRecordForm } from "../../components/SaveConflict";
+import { localToUtc, utcToLocal } from "../../lib/format";
 import type { Activity, Contact, Deal } from "../../types";
 import { useContacts } from "../contacts/queries";
 import { useDeals } from "../deals/queries";
@@ -42,57 +36,60 @@ export type ActivityValues = z.input<typeof activitySchema>;
 export function activityDefaults(
   preset: { contactId?: number | null; dealId?: number | null },
   now: Date = new Date(),
-  activity?: Activity | null,
 ): ActivityValues {
-  if (activity) {
-    const [date, time = ""] = activity.occurred_at.split("T");
-    return {
-      type: activity.type === "stage_change" ? "note" : activity.type,
-      contact_id: activity.contact_id ? String(activity.contact_id) : "",
-      deal_id: activity.deal_id ? String(activity.deal_id) : "",
-      description: activity.description,
-      date,
-      time: time.slice(0, 5),
-      follow_up_date: activity.follow_up_date ?? "",
-      done: activity.done,
-    };
-  }
-  const pad = (n: number) => String(n).padStart(2, "0");
   return {
     type: "call",
     contact_id: preset.contactId ? String(preset.contactId) : "",
     deal_id: preset.dealId ? String(preset.dealId) : "",
     description: "",
-    date: isoDate(now),
-    time: `${pad(now.getHours())}:${pad(now.getMinutes())}`,
+    ...localDateAndTime(now.toISOString()),
     follow_up_date: "",
     done: false,
   };
 }
 
-/** The moment the form starts with, to the second: the activity's own, or now. */
-function startStamp(now: Date, activity?: Activity | null): string {
-  return activity?.occurred_at ?? `${isoDate(now)}T${now.toTimeString().slice(0, 8)}`;
+/** What the form shows for an activity already logged. */
+export function activityValues(activity: Activity): ActivityValues {
+  return {
+    type: activity.type === "stage_change" ? "note" : activity.type,
+    contact_id: activity.contact_id ? String(activity.contact_id) : "",
+    deal_id: activity.deal_id ? String(activity.deal_id) : "",
+    description: activity.description,
+    ...localDateAndTime(activity.occurred_at),
+    follow_up_date: activity.follow_up_date ?? "",
+    done: activity.done,
+  };
+}
+
+/** The date and time fields, on the user's own clock (R65). */
+function localDateAndTime(utc: string) {
+  const [date, time] = utcToLocal(utc).split("T");
+  return { date, time: time.slice(0, 5) };
 }
 
 /**
- * The form shows minutes. When the date and time are still the ones in `stamp`, its seconds are
- * kept, so an activity logged just after a stage change sorts after it. A cleared time means the
- * one in `stamp` (concern 4: the time is optional and defaults to now).
+ * `startedAt` is the UTC time the form started with: the activity's own, or now. The form shows
+ * minutes, so while the date and time are untouched it's sent as it was. Its seconds keep an activity
+ * logged just after a stage change above it. A cleared time means the one in `startedAt` (concern 4).
  */
-export function toActivityBody(values: ActivityValues, stamp = ""): ActivityBody {
+export function toActivityBody(values: ActivityValues, startedAt: string): ActivityBody {
   const v = activitySchema.parse(values);
-  const minute = `${v.date}T${v.time || stamp.slice(11, 16) || "00:00"}`;
+  const shown = localDateAndTime(startedAt);
+  const time = v.time || shown.time;
+  const untouched = v.date === shown.date && time === shown.time;
   return {
     type: v.type,
     contact_id: v.contact_id ? Number(v.contact_id) : null,
     deal_id: v.deal_id ? Number(v.deal_id) : null,
     description: v.description,
-    occurred_at: stamp.startsWith(minute) ? stamp : `${minute}:00`,
+    occurred_at: untouched ? startedAt : localToUtc(`${v.date}T${time}`),
     follow_up_date: v.follow_up_date || null,
     done: v.follow_up_date ? v.done : false,
   };
 }
+
+/** Now, in whole seconds like every time the backend stores. */
+const nowInUtc = (now: Date) => `${now.toISOString().slice(0, 19)}Z`;
 
 const option = (r: { id: number; name: string }) => ({ value: String(r.id), label: r.name });
 
@@ -145,12 +142,28 @@ function ActivityFormDialog({ onOpenChange, preset: { contactId, dealId } = {}, 
   const contacts = useContacts();
   const deals = useDeals();
   const [openedAt] = useState(() => new Date());
-  const [formError, setFormError] = useState<string | null>(null);
   const form = useForm<ActivityValues>({
     resolver: withDateCheck(zodResolver(activitySchema)),
-    defaultValues: activityDefaults({ contactId, dealId }, openedAt, activity),
+    defaultValues: activity ? activityValues(activity) : activityDefaults({ contactId, dealId }, openedAt),
   });
-  const { register, control, handleSubmit, setError, setFocus, formState } = form;
+  const { register, control, setFocus, formState } = form;
+  const { onSubmit, formError, conflict } = useRecordForm({
+    form,
+    noun: "activity",
+    record: activity,
+    toValues: activityValues,
+    save: (values, opened, version) =>
+      save.mutateAsync({
+        id: opened?.id,
+        version,
+        body: toActivityBody(values, opened?.occurred_at ?? nowInUtc(openedAt)),
+      }),
+    onSaved: () => {
+      toast(activity ? "Activity saved" : "Activity logged");
+      onOpenChange(false);
+    },
+    renamedFields: { occurred_at: "date" },
+  });
   const errors = formState.errors;
   const [pickedContact, pickedDeal, followUpDate] = useWatch({
     control,
@@ -162,16 +175,6 @@ function ActivityFormDialog({ onOpenChange, preset: { contactId, dealId } = {}, 
     [contacts.data, deals.data, contactId, dealId],
   );
 
-  const onSubmit = handleSubmit(async (values) => {
-    try {
-      await save.mutateAsync({ id: activity?.id, body: toActivityBody(values, startStamp(openedAt, activity)) });
-      toast(activity ? "Activity saved" : "Activity logged");
-      onOpenChange(false);
-    } catch (e) {
-      setFormError(applyServerErrors(e, setError, Object.keys(values), { occurred_at: "date" }) || null);
-    }
-  });
-
   return (
     <FormDialog
       onOpenChange={onOpenChange}
@@ -180,6 +183,7 @@ function ActivityFormDialog({ onOpenChange, preset: { contactId, dealId } = {}, 
       onSubmit={onSubmit}
       submitting={save.isPending}
       formError={formError}
+      conflict={conflict}
     >
       <SelectField
         label="Type"

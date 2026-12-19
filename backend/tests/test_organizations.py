@@ -41,7 +41,8 @@ def test_get_with_contacts_deals_and_combined_timeline(api, client):
 
 def test_update(api, client):
     org = api.org()
-    response = client.put(f"/api/organizations/{org['id']}", json={"name": "Renamed", "industry": "Retail"})
+    edit = {"name": "Renamed", "industry": "Retail", "version": org["version"]}
+    response = client.put(f"/api/organizations/{org['id']}", json=edit)
     assert response.status_code == 200
     assert response.json()["name"] == "Renamed"
     assert client.get(f"/api/organizations/{org['id']}").json()["industry"] == "Retail"
@@ -49,5 +50,5 @@ def test_update(api, client):
 
 def test_404(client):
     assert client.get("/api/organizations/99").status_code == 404
-    assert client.put("/api/organizations/99", json={"name": "X"}).status_code == 404
+    assert client.put("/api/organizations/99", json={"name": "X", "version": 1}).status_code == 404
     assert client.delete("/api/organizations/99").status_code == 404

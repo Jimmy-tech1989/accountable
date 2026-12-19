@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, datetime
 
 import pytest
 
@@ -8,6 +8,7 @@ from tests.conftest import NOW, TODAY
 
 def update(client, deal, **changes):
     body = {k: deal[k] for k in ("name", "organization_id", "contact_id", "stage", "value_cents", "close_date")}
+    body["version"] = client.get(f"/api/deals/{deal['id']}").json()["version"]
     body.update(changes)
     response = client.put(f"/api/deals/{deal['id']}", json=body)
     assert response.status_code == 200, response.text
@@ -50,7 +51,7 @@ def test_stage_change_writes_one_entry_dated_now(api, client):
     update(client, deal, stage="negotiation")
     entries = stage_entries(client, deal["id"])
     assert [e["description"] for e in entries] == ["Moved from Proposal to Negotiation"]
-    assert entries[0]["occurred_at"] == NOW.isoformat()
+    assert datetime.fromisoformat(entries[0]["occurred_at"]) == NOW
     assert entries[0]["contact_id"] is None
 
 

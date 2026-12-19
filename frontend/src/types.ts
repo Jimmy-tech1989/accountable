@@ -1,7 +1,24 @@
 // The shapes the API returns. Shared because the pages link records of every kind.
 import type { Stage, Status } from "./lib/stages";
 
-export type Organization = {
+/** R57, R67: who added and last changed a record, and the version a save sends back. Times are in UTC. */
+export type Tracked = {
+  version: number;
+  created_at: string;
+  created_by_name: string;
+  updated_at: string;
+  updated_by_name: string;
+};
+
+/** What a refused save says: someone changed the record since the form opened (R67). */
+export type Conflict<Row extends Tracked = Tracked> = {
+  message: string;
+  changed_by: string;
+  changed_at: string;
+  current: Row;
+};
+
+export type Organization = Tracked & {
   id: number;
   name: string;
   website: string | null;
@@ -12,7 +29,7 @@ export type Organization = {
   open_value_cents: number;
 };
 
-export type Contact = {
+export type Contact = Tracked & {
   id: number;
   name: string;
   email: string | null;
@@ -23,7 +40,7 @@ export type Contact = {
   status: Status;
 };
 
-export type Deal = {
+export type Deal = Tracked & {
   id: number;
   name: string;
   organization_id: number | null;
@@ -41,7 +58,7 @@ export type Deal = {
 
 export type ActivityType = "note" | "call" | "email" | "stage_change";
 
-export type Activity = {
+export type Activity = Tracked & {
   id: number;
   type: ActivityType;
   contact_id: number | null;
@@ -58,3 +75,6 @@ export type Activity = {
 export type OrganizationDetail = Organization & { contacts: Contact[]; deals: Deal[]; timeline: Activity[] };
 export type ContactDetail = Contact & { deals: Deal[]; timeline: Activity[] };
 export type DealDetail = Deal & { timeline: Activity[] };
+
+/** The signed-in person, from GET /me. */
+export type Me = { name: string; initials: string; email: string };

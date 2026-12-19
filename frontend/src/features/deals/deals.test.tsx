@@ -66,6 +66,8 @@ test("the deal page shows its figures, links and timeline (R27)", async () => {
     ...lists,
     "GET /deals/8": {
       ...erp,
+      version: 3,
+      updated_by_name: "Maya Chen",
       timeline: [anActivity({ type: "stage_change", description: "Moved from New to Proposal", contact_id: null })],
     },
   });
@@ -76,6 +78,8 @@ test("the deal page shows its figures, links and timeline (R27)", async () => {
   expect(screen.getByRole("link", { name: "Ada Lane" })).toHaveAttribute("href", "/contacts/3");
   expect(screen.getByText("Moved from New to Proposal")).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: /Edit Moved/ })).not.toBeInTheDocument();
+  expect(screen.getByText(/^Added by Ed Donner/)).toBeInTheDocument();
+  expect(screen.getByText(/^Last changed by Maya Chen/)).toBeInTheDocument();
 });
 
 test("a deal with nothing linked says Not set", async () => {

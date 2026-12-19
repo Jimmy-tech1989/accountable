@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { act, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { fails, renderApp, stubApi } from "./test/app";
 
@@ -30,4 +30,18 @@ describe.each(["contact", "deal", "organization"])("%s page without its record",
     renderApp(`/${what}s/9`);
     expect(await screen.findByRole("alert")).toHaveTextContent(`Couldn't load this ${what}.`);
   });
+});
+
+test("a page that failed to load does so by itself once the connection is back (R2)", async () => {
+  const routes: Record<string, unknown> = {};
+  stubApi(routes);
+  renderApp("/deals");
+  expect(await screen.findByText(/Couldn't load deals/)).toBeInTheDocument();
+
+  routes["GET /deals"] = [];
+  act(() => {
+    window.dispatchEvent(new Event("offline"));
+    window.dispatchEvent(new Event("online"));
+  });
+  expect(await screen.findByText(/No deals yet/)).toBeInTheDocument();
 });

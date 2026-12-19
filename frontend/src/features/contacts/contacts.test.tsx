@@ -89,6 +89,7 @@ test("the contact page shows the facts, deals and timeline (R26)", async () => {
   expect(screen.getAllByRole("link", { name: "ERP integration" })[0]).toHaveAttribute("href", "/deals/8");
   expect(screen.getByText("Late")).toBeInTheDocument();
   expect(screen.getByText("Sent the proposal")).toBeInTheDocument();
+  expect(screen.getByText(/^Added by Ed Donner/)).toBeInTheDocument();
 });
 
 test("empty facts say Not set, and deleting from the page goes back to the list", async () => {

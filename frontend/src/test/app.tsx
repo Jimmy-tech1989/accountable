@@ -1,5 +1,4 @@
 // Runs the whole app in a test, at an address, against a stand-in for the backend.
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { Toaster } from "sonner";
@@ -12,15 +11,16 @@ type SentRequest = { method: string; path: string; body: unknown };
 export const fails = (status: number, detail?: unknown): Answer => ({ status, body: { detail } });
 
 /**
- * Answers the app's requests from `routes`, keyed like "GET /deals". A plain value is a 200, and
- * `fails` makes an error. A test can change `routes` as it goes. Returns the changes the app sent.
+ * Answers the app's requests from `routes`, keyed like "GET /deals", and Supabase's, keyed like
+ * "POST /auth/v1/token?grant_type=password". A plain value is a 200, and `fails` makes an error.
+ * A test can change `routes` as it goes. Returns the changes the app sent.
  */
 export function stubApi(routes: Record<string, unknown>): SentRequest[] {
   const sent: SentRequest[] = [];
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string, init: RequestInit) => {
-      const path = url.replace(/^\/api/, "");
+      const path = url.replace(/^\/api|^.*(?=\/auth\/v1\/)/, "");
       const method = init.method ?? "GET";
       if (method !== "GET") sent.push({ method, path, body: init.body ? JSON.parse(String(init.body)) : undefined });
 
@@ -40,14 +40,14 @@ function isAnswer(route: unknown): route is Answer {
   return typeof route === "object" && route !== null && typeof (route as Answer).status === "number";
 }
 
+/** Opens the app at `path`. Every test starts signed in as Ed (setup.ts); `setSession` in session.ts changes that. */
 export function renderApp(path: string) {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
-    <QueryClientProvider client={client}>
+    <>
       <MemoryRouter initialEntries={[path]}>
         <App />
       </MemoryRouter>
       <Toaster />
-    </QueryClientProvider>,
+    </>,
   );
 }

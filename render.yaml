@@ -1,0 +1,28 @@
+# The Render service (docs/specs/running.md). Fields: https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: accountable
+    # Render's Python service has Node.js and npm too, for building the frontend:
+    # https://render.com/docs/native-runtimes#tools-and-utilities
+    runtime: python
+    plan: free
+    # TO CONFIRM before the service is created: use the one nearest the Supabase project.
+    # It cannot be changed afterwards.
+    region: oregon
+    # Deploys a commit once its CI checks pass
+    autoDeployTrigger: checksPass
+    # --include=dev: Vite and TypeScript are needed even if NODE_ENV is production.
+    # --engine-strict: stops the build if Node.js is older than package.json asks for.
+    buildCommand: npm ci --include=dev --engine-strict && uv sync --locked --no-dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: 26.15.0
+      # Render asks for these when the service is created. Their values never go in this file.
+      - key: DATABASE_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false

@@ -1,0 +1,23 @@
+.conflict {
+  margin-top: 16px;
+  padding: 14px 16px;
+  border-radius: var(--radius);
+  background: var(--marigold-tint);
+}
+
+.who {
+  font-weight: 600;
+  margin-bottom: 2px;
+}
+
+.choices {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+/* Alike, so neither looks like the one to pick. */
+.choice {
+  background: var(--panel);
+  color: var(--ink);
+}

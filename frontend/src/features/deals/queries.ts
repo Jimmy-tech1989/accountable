@@ -23,11 +23,12 @@ export function useDeal(id: number) {
   return useQuery({ queryKey: ["deals", id], queryFn: () => api.get<DealDetail>(`/deals/${id}`) });
 }
 
+/** An edit sends the version it replaces, so the backend can refuse an out-of-date one (R67). */
 export function useSaveDeal() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, body }: { id?: number; body: DealBody }) =>
-      id ? api.put<Deal>(`/deals/${id}`, body) : api.post<Deal>("/deals", body),
+    mutationFn: ({ id, version, body }: { id?: number; version?: number; body: DealBody }) =>
+      id ? api.put<Deal>(`/deals/${id}`, { ...body, version }) : api.post<Deal>("/deals", body),
     onSuccess: () => queryClient.invalidateQueries(),
   });
 }

@@ -9,8 +9,11 @@
     "node": ">=24"
   },
   "scripts": {
-    "dev": "concurrently -n api,web -c cyan,green \"uv run uvicorn app.main:app --app-dir backend --port 8000\" \"npm run dev -w frontend\"",
-    "seed": "cd backend && uv run python -m app.seed",
+    "dev": "node scripts/with-env.mjs concurrently -n api,web -c cyan,green \"uv run uvicorn app.main:app --app-dir backend --port 8000\" \"npm run dev -w frontend\"",
+    "dev:stand-in": "cross-env DATABASE_URL=sqlite:///data/stand-in.db SUPABASE_URL=http://127.0.0.1:8201 SUPABASE_PUBLISHABLE_KEY=stand-in STAND_IN_PORT=8201 ACCOUNTABLE_API_PORT=8001 ACCOUNTABLE_WEB_PORT=5174 concurrently --kill-others-on-fail -n stand-in,api,web -c magenta,cyan,green \"node e2e/supabase-stand-in.ts\" \"cd backend && uv run python -m app.seed && uv run uvicorn app.main:app --port 8001\" \"npm run dev -w frontend -- --bypass-lock\"",
+    "seed": "node scripts/with-env.mjs uv run --directory backend python -m app.seed",
+    "build": "node scripts/with-env.mjs npm run build -w frontend",
+    "start": "node scripts/with-env.mjs uv run --no-dev uvicorn app.main:app --app-dir backend --host 0.0.0.0 --port ${PORT:-8000}",
     "test": "concurrently --max-processes 1 --group -n backend,frontend,e2e \"npm:test:backend\" \"npm:test:frontend\" \"npm:test:e2e\"",
     "test:backend": "uv run pytest --cov",
     "test:frontend": "npm run test -w frontend",

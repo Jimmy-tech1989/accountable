@@ -11,9 +11,21 @@ from fastapi import APIRouter
 from sqlalchemy import Connection, func, select
 
 from app.crm.activities import stage_change_entry, timeline
-from app.crm.schemas import DealIn, MoveIn, RecordId, field_error, not_found
-from app.crm.tables import OPEN_STAGES, activities, contacts, deals, organizations
+from app.crm.schemas import (
+    DealEdit,
+    DealIn,
+    MoveIn,
+    RecordId,
+    check_version,
+    field_error,
+    not_found,
+    record,
+    save_change,
+    with_people,
+)
+from app.crm.tables import OPEN_STAGES, activities, added, contacts, deals, organizations
 from app.db import Db, Now, Today, insert_row, writing
+from app.people import Me, Person
 
 router = APIRouter(tags=["deals"])
 
@@ -57,7 +69,7 @@ def place(ids: list[int], deal_id: int, position: int) -> list[int]:
 
 
 def deal_query():
-    return (
+    query = (
         select(
             deals,
             organizations.c.name.label("organization_name"),
@@ -70,12 +82,11 @@ def deal_query():
         )
         .order_by(deals.c.position, deals.c.id)
     )
+    return with_people(query, deals)
 
 
 def to_dict(row, on: date) -> dict:
-    data = dict(row._mapping)
-    data.pop("created_at", None)
-    data.pop("updated_at", None)
+    data = record(row)
     data["late"] = is_late(data["stage"], data["close_date"], on)
     data["expected_cents"] = expected_cents(data["value_cents"], data["probability"])
     return data
@@ -101,6 +112,7 @@ def column_ids(conn: Connection, stage: str) -> list[int]:
 
 
 def renumber(conn: Connection, ids: list[int]) -> None:
+    """Shifting to make room doesn't count as a change to a deal (R57)."""
     for position, deal_id in enumerate(ids):
         conn.execute(deals.update().where(deals.c.id == deal_id).values(position=position))
 
@@ -118,13 +130,13 @@ def check_links(conn: Connection, body: DealIn) -> None:
         raise field_error("contact_id", "That contact no longer exists")
 
 
-def change_stage(conn: Connection, deal: dict, new_stage: str, position: int, at: datetime) -> None:
+def change_stage(conn: Connection, deal: dict, new_stage: str, position: int, me: Person, at: datetime) -> None:
     """Take the deal out of its column, put it in the new one at `position`, and write the entry."""
     old_stage = deal["stage"]
     renumber(conn, [i for i in column_ids(conn, old_stage) if i != deal["id"]])
     conn.execute(deals.update().where(deals.c.id == deal["id"]).values(stage=new_stage))
     renumber(conn, place(column_ids(conn, new_stage), deal["id"], position))
-    stage_change_entry(conn, deal["id"], old_stage, new_stage, at)
+    stage_change_entry(conn, deal["id"], old_stage, new_stage, me, at)
 
 
 # Routes
@@ -137,14 +149,14 @@ def list_deals(engine: Db, on: Today) -> list[dict]:
 
 
 @router.post("/deals", status_code=201)
-def create_deal(body: DealIn, engine: Db, on: Today) -> dict:
+def create_deal(body: DealIn, engine: Db, on: Today, me: Me, at: Now) -> dict:
     with writing(engine) as conn:
         check_links(conn, body)
         values = body.model_dump()
         values["probability"] = probability_for(body.stage, body.probability)
         if body.stage in CLOSED_STAGES and body.close_date is None:
             values["close_date"] = on
-        new_id = insert_row(conn, deals, **values, position=0)
+        new_id = insert_row(conn, deals, **values, position=0, **added(me.id, at))
         # Concern 7: a new deal starts at the top of its column.
         renumber(conn, place(column_ids(conn, body.stage), new_id, 0))
         return get_deal(conn, new_id, on)
@@ -161,27 +173,29 @@ def read_deal(deal_id: RecordId, engine: Db, on: Today) -> dict:
 @router.put("/deals/{deal_id}")
 def update_deal(
     deal_id: RecordId,
-    body: DealIn,
+    body: DealEdit,
     engine: Db,
     on: Today,
+    me: Me,
     at: Now,
 ) -> dict:
     with writing(engine) as conn:
         old = get_deal(conn, deal_id, on)
+        check_version(old, body.version)
         check_links(conn, body)
-        values = body.model_dump(exclude={"stage"})
+        values = body.model_dump(exclude={"stage", "version"})
         if body.stage != old["stage"]:
             values["probability"] = probability_for(body.stage, body.probability)
             values["close_date"] = close_date_for_change(body.stage, old["close_date"], body.close_date, on)
             # Concern 7: a stage change from a form puts the deal at the top of its new column.
-            change_stage(conn, old, body.stage, 0, at)
+            change_stage(conn, old, body.stage, 0, me, at)
         else:
             if body.probability is None:
                 values["probability"] = old["probability"]
             if body.stage in CLOSED_STAGES and body.close_date is None:
                 # Won revenue counts in the month of its close date, so a closed deal always has one.
                 values["close_date"] = old["close_date"] or on
-        conn.execute(deals.update().where(deals.c.id == deal_id).values(**values))
+        save_change(conn, deals, old, me, at, **values)
         return get_deal(conn, deal_id, on)
 
 
@@ -191,6 +205,7 @@ def move_deal(
     body: MoveIn,
     engine: Db,
     on: Today,
+    me: Me,
     at: Now,
 ) -> list[dict]:
     """Move a card on the board. Returns every deal, in board order, to replace the client's cache."""
@@ -198,15 +213,17 @@ def move_deal(
         deal = get_deal(conn, deal_id, on)
         if body.stage == deal["stage"]:
             renumber(conn, place(column_ids(conn, body.stage), deal_id, body.position))
+            save_change(conn, deals, deal, me, at)
         else:
-            change_stage(conn, deal, body.stage, body.position, at)
-            conn.execute(
-                deals.update()
-                .where(deals.c.id == deal_id)
-                .values(
-                    probability=USUAL_PROBABILITY[body.stage],
-                    close_date=on if body.stage in CLOSED_STAGES else deal["close_date"],
-                )
+            change_stage(conn, deal, body.stage, body.position, me, at)
+            save_change(
+                conn,
+                deals,
+                deal,
+                me,
+                at,
+                probability=USUAL_PROBABILITY[body.stage],
+                close_date=on if body.stage in CLOSED_STAGES else deal["close_date"],
             )
         return deal_rows(conn, on)
 

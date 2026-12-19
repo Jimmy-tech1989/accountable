@@ -4,12 +4,14 @@ import {
   dollarsToCents,
   expectedCents,
   formatDate,
+  localToUtc,
   money,
   moneyRounded,
   moneyShort,
   moneyUsd,
   percent,
   shortDate,
+  utcToLocal,
 } from "./format";
 
 const today = new Date(2026, 11, 17, 15, 0); // Thursday 17 December 2026
@@ -57,10 +59,11 @@ describe("dates", () => {
     expect(shortDate("2027-02-20", today)).toBe("20 Feb 2027");
   });
   test("date and time display", () => {
-    expect(dateTime("2026-12-17T10:42:00", today)).toBe("Today, 10:42");
-    expect(dateTime("2026-12-16T16:05:00", today)).toBe("Yesterday, 16:05");
-    expect(dateTime("2026-12-09T16:05:00", today)).toBe("9 Dec, 16:05");
-    expect(dateTime("2025-12-09T08:00:00", today)).toBe("9 Dec 2025, 08:00");
+    const at = (local: string) => dateTime(localToUtc(local), today);
+    expect(at("2026-12-17T10:42")).toBe("Today, 10:42");
+    expect(at("2026-12-16T16:05")).toBe("Yesterday, 16:05");
+    expect(at("2026-12-09T16:05")).toBe("9 Dec, 16:05");
+    expect(at("2025-12-09T08:00")).toBe("9 Dec 2025, 08:00");
   });
   test("the dashboard's date line", () => {
     expect(dashboardDate("2026-12-17")).toBe("Thursday, 17 December");
@@ -75,4 +78,30 @@ test("typed dollars to cents", () => {
   expect(dollarsToCents("")).toBeNull();
   expect(dollarsToCents("lots")).toBeNull();
   expect(dollarsToCents("1.234")).toBeNull();
+});
+
+describe("UTC and local time (R65)", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  test.each([
+    // Either side of midnight, in both directions
+    ["Pacific/Kiritimati", "2026-12-17T10:30:15Z", "2026-12-18T00:30:15"],
+    ["Pacific/Pago_Pago", "2026-12-17T10:30:15Z", "2026-12-16T23:30:15"],
+    // Before and after London's clocks go forward, then back
+    ["Europe/London", "2026-03-29T00:59:00Z", "2026-03-29T00:59:00"],
+    ["Europe/London", "2026-03-29T01:00:00Z", "2026-03-29T02:00:00"],
+    ["Europe/London", "2026-10-25T02:30:00Z", "2026-10-25T02:30:00"],
+  ])("%s: %s is %s", (zone, utc, local) => {
+    vi.stubEnv("TZ", zone);
+    expect(utcToLocal(utc)).toBe(local);
+    expect(localToUtc(local)).toBe(utc);
+  });
+
+  test("a UTC time shows on its local day, and a plain date never moves", () => {
+    vi.stubEnv("TZ", "Pacific/Kiritimati");
+    expect(formatDate("2026-12-17T10:30:00Z")).toBe("18 Dec 2026");
+    expect(formatDate("2026-12-17T10:30:00+00:00")).toBe("18 Dec 2026");
+    expect(formatDate("2026-12-17")).toBe("17 Dec 2026");
+    expect(dateTime("2026-12-17T10:30:00Z", new Date("2026-12-17T11:00:00Z"))).toBe("Today, 00:30");
+  });
 });

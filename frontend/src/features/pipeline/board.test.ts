@@ -1,24 +1,12 @@
+import { aDeal } from "../../test/records";
 import type { Deal } from "../../types";
 import { columnTotals, moveCard, openTotals, toColumns } from "./board";
 
 const today = new Date(2026, 5, 15);
 
 function deal(id: number, stage: Deal["stage"], position: number, value: number, probability: number): Deal {
-  return {
-    id,
-    name: `D${id}`,
-    stage,
-    position,
-    value_cents: value,
-    probability,
-    close_date: "2026-09-01",
-    organization_id: null,
-    organization_name: null,
-    contact_id: null,
-    contact_name: null,
-    late: false,
-    expected_cents: Math.floor((value * probability + 50) / 100),
-  };
+  const expected_cents = Math.floor((value * probability + 50) / 100);
+  return aDeal({ id, name: `D${id}`, stage, position, value_cents: value, probability, expected_cents });
 }
 
 const deals: Deal[] = [

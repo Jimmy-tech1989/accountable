@@ -31,6 +31,15 @@ test("overdue follow-ups come before upcoming ones, with their links (R41)", asy
   expect(await screen.findByText("Follow-up done")).toBeInTheDocument();
 });
 
+test("follow-ups and recent activity say who added them, at the user's own time (R40, R41)", async () => {
+  const demo = anActivity({ follow_up_date: "2026-06-20", created_by_name: "Maya Chen" });
+  stubApi({ "GET /dashboard": aDashboard({ recent: [demo], follow_ups: { overdue: [], upcoming: [demo] } }) });
+  renderApp("/");
+  expect(await screen.findByTestId("follow-up")).toHaveTextContent("added by Maya Chen");
+  // 09:30 in UTC.
+  expect(screen.getByTestId("recent-activity")).toHaveTextContent(/05:30, by Maya Chen/);
+});
+
 test("empty lists say how to fill them (R47)", async () => {
   stubApi({ "GET /dashboard": aDashboard() });
   renderApp("/");

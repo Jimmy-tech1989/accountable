@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { API, apiGet, dialog, drag, expect, reseed, test } from "./helpers";
+import { apiGet, apiSend, dialog, drag, expect, reseed, test } from "./helpers";
 
 test.beforeEach(reseed);
 
@@ -152,7 +152,7 @@ test("a card dropped below the last card or over the header goes to that end (R3
 
 test("a card can be dropped into an empty column", async ({ page }) => {
   for (const d of (await apiGet<Deal[]>(page, "/deals")).filter((d) => d.stage === "negotiation")) {
-    await page.request.delete(`${API}/deals/${d.id}`);
+    await apiSend(page, "DELETE", `/deals/${d.id}`);
   }
   await openPipeline(page);
   const [first] = await order(page, "new");

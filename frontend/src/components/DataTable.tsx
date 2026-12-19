@@ -171,7 +171,7 @@ export function DataTable<T extends { id: number; name: string }>({
       )}
       {failed && (
         <p className={styles.empty} role="alert">
-          Couldn't load {noun}. Check that Accountable is still running, then refresh the page.
+          Couldn't load {noun}. Check your connection and try again.
         </p>
       )}
       {loading && <p className={styles.empty}>Loading {noun}</p>}

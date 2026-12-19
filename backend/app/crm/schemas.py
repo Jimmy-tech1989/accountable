@@ -1,13 +1,28 @@
-"""Request and response models. Validation rules follow R16, with plain-word messages."""
+"""What the CRM's routes share: request models, who changed a record, and errors.
+
+Validation rules follow R16, with plain-word messages.
+"""
 
 import math
 import re
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 from typing import Annotated, Literal, LiteralString
 
 from fastapi import HTTPException
-from pydantic import AfterValidator, BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
-from pydantic_core import PydanticCustomError
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    ConfigDict,
+    EmailStr,
+    Field,
+    ValidationInfo,
+    field_validator,
+    model_validator,
+)
+from pydantic_core import PydanticCustomError, to_jsonable_python
+from sqlalchemy import Connection, Row, Select, Table
+
+from app.people import Person, name_from_email, people
 
 Stage = Literal["new", "qualified", "proposal", "negotiation", "won", "lost"]
 Status = Literal["lead", "qualified", "customer"]
@@ -19,8 +34,8 @@ WEBSITE = re.compile(r"^(https?://)?([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}(
 # $10 billion: far above any real deal, and low enough that totals stay exact in SQLite and the browser.
 MAX_VALUE_CENTS = 1_000_000_000_000
 
-# SQLite's largest integer. A bigger number can't be a record, and SQLite would raise an error on it.
-MAX_ID = 2**63 - 1
+# Postgres's largest ordinary integer. A bigger number can't be a record, and Postgres would raise an error on it.
+MAX_ID = 2**31 - 1
 
 
 def _record_id(value: int) -> int:
@@ -53,6 +68,15 @@ def _required(label: LiteralString):
 class In(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
+    @field_validator("*", mode="before")
+    @classmethod
+    def _storable_text(cls, value, info: ValidationInfo):
+        """Postgres refuses a NUL, and half of a surrogate pair can't be written as UTF-8."""
+        if isinstance(value, str) and re.search("[\x00\ud800-\udfff]", value):
+            label = FIELD_LABELS.get(info.field_name or "", "This field")
+            raise PydanticCustomError("text", "{label} has a character that can't be saved", {"label": label})
+        return value
+
 
 # Organizations
 
@@ -72,6 +96,10 @@ class OrganizationIn(In):
         if value is not None and not WEBSITE.match(value):
             raise PydanticCustomError("website", "Website must be a web address, such as example.com")
         return value
+
+
+class OrganizationEdit(OrganizationIn):
+    version: int
 
 
 # Contacts
@@ -103,6 +131,10 @@ class ContactIn(In):
         if value not in ("lead", "qualified", "customer"):
             raise PydanticCustomError("status", "Status must be lead, qualified or customer")
         return value
+
+
+class ContactEdit(ContactIn):
+    version: int
 
 
 # Deals
@@ -174,6 +206,10 @@ class DealIn(In):
         return _clean(value)
 
 
+class DealEdit(DealIn):
+    version: int
+
+
 class MoveIn(In):
     stage: Stage
     position: int = Field(ge=0)
@@ -211,6 +247,16 @@ class ActivityIn(In):
             raise PydanticCustomError("required", "Date is required")
         return value
 
+    @field_validator("occurred_at")
+    @classmethod
+    def _in_utc(cls, value: datetime):
+        if value.tzinfo is None:
+            raise PydanticCustomError("offset", "Date must say which time zone it is in")
+        try:
+            return value.astimezone(UTC)
+        except OverflowError:
+            raise PydanticCustomError("date_range", "Date is too far in the past or the future")
+
     @field_validator("follow_up_date", mode="before")
     @classmethod
     def _follow_up(cls, value):
@@ -221,6 +267,10 @@ class ActivityIn(In):
         if self.contact_id is None and self.deal_id is None:
             raise PydanticCustomError("link", "Choose a contact or a deal, or both")
         return self
+
+
+class ActivityEdit(ActivityIn):
+    version: int
 
 
 class DoneIn(In):
@@ -250,7 +300,54 @@ FIELD_LABELS = {
     "occurred_at": "Date",
     "follow_up_date": "Follow-up date",
     "done": "Done",
+    "version": "Version",
 }
+
+
+# Who added and last changed a record (R57), and refused saves (R67)
+
+_adder = people.alias("adder")
+_changer = people.alias("changer")
+
+
+def with_people(query: Select, table: Table) -> Select:
+    """Add the emails that `record` turns into names."""
+    return (
+        query.add_columns(_adder.c.email.label("created_by_email"), _changer.c.email.label("updated_by_email"))
+        .join(_adder, table.c.created_by == _adder.c.id)
+        .join(_changer, table.c.updated_by == _changer.c.id)
+    )
+
+
+def record(row: Row) -> dict:
+    """The row as the API returns it, with people's names in place of their ids."""
+    data = dict(row._mapping)
+    for moment in ("created", "updated"):
+        del data[f"{moment}_by"]
+        data[f"{moment}_by_name"] = name_from_email(data.pop(f"{moment}_by_email"))
+    return data
+
+
+def check_version(current: dict, opened_version: int) -> None:
+    """R67: refuse a save from a form that was opened before the record's latest change."""
+    if opened_version == current["version"]:
+        return
+    conflict = {
+        "message": "This was changed after you opened it, so your changes weren't saved",
+        "changed_by": current["updated_by_name"],
+        "changed_at": current["updated_at"],
+        "current": current,
+    }
+    raise HTTPException(409, detail=to_jsonable_python(conflict))
+
+
+def save_change(conn: Connection, table: Table, current: dict, me: Person, at: datetime, **values) -> None:
+    """Update the record and count it as changed. `current` has to be read in the same transaction."""
+    conn.execute(
+        table.update()
+        .where(table.c.id == current["id"])
+        .values(**values, updated_at=at, updated_by=me.id, version=current["version"] + 1)
+    )
 
 
 def field_error(field: str, msg: str) -> HTTPException:

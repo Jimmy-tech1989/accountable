@@ -5,14 +5,27 @@ again. It drops and recreates the tables in one transaction.
 """
 
 import random
-from datetime import date, datetime, time, timedelta
+import sys
+from datetime import date, datetime, time, timedelta, tzinfo
 from itertools import pairwise
 
-from sqlalchemy import Engine
+from sqlalchemy import Connection, Engine, Table
 
 from app.crm.deals import USUAL_PROBABILITY
-from app.crm.tables import STAGES, activities, contacts, deals, organizations
-from app.db import db_path, get_engine, insert_row, metadata, writing
+from app.crm.tables import STAGES, activities, added, contacts, deals, organizations
+from app.db import get_engine, metadata, migrate_from_nothing, writing
+from app.people import people
+from app.settings import SettingsError, describe_database
+
+# Invented teammates (concern 19). They're names only, so their ids belong to nobody in Supabase.
+TEAM = [
+    ("00000000-0000-4000-8000-000000000001", "sofia.reyes@example.com"),
+    ("00000000-0000-4000-8000-000000000002", "james.okoro@example.com"),
+    ("00000000-0000-4000-8000-000000000003", "nina.hartley@example.com"),
+]
+
+# Organizations and contacts were added before anything in the sample happened to them.
+FIRST_ADDED_DAYS_AGO = 480
 
 ORGANIZATIONS = [
     ("Harbor Freightways", "Logistics", "harborfreightways.com", "Regional haulier, 140 trucks. Runs its own depots."),
@@ -194,8 +207,8 @@ def _months_ago(on: date, months: int, day: int) -> date:
     return min(result, on)
 
 
-def _at(day: date, hour: int, minute: int = 0) -> datetime:
-    return datetime.combine(day, time(hour, minute))
+def _at(day: date, hour: int, minute: int, zone: tzinfo | None) -> datetime:
+    return datetime.combine(day, time(hour, minute), zone)
 
 
 def _close_date(rule: tuple, on: date) -> date:
@@ -219,96 +232,169 @@ def _path(stage: str, name: str) -> list[str]:
     return order[: order.index(stage) + 1]
 
 
-def seed(engine: Engine, on: date | None = None, now: datetime | None = None) -> None:
-    on = on or date.today()
-    now = now or datetime.now().replace(microsecond=0)
-    rng = random.Random(7)
+def _teammate(index: int) -> str:
+    """Spreads the records across the teammates."""
+    return TEAM[index % len(TEAM)][0]
 
+
+def _insert_all(conn: Connection, table: Table, rows: list[dict]) -> list[int]:
+    """Add the rows in one go, and return their ids in the same order."""
+    query = table.insert().returning(table.c.id, sort_by_parameter_order=True)
+    return list(conn.execute(query, rows).scalars())
+
+
+def fill(conn: Connection, now: datetime | None = None) -> None:
+    """Put the sample data into empty tables. "Today" is by the clock of the computer running this."""
+    now = now or datetime.now().astimezone().replace(microsecond=0)
+    rng = random.Random(7)
+    conn.execute(people.insert(), [{"id": person_id, "email": email} for person_id, email in TEAM])
+    org_ids = _fill_organizations(conn, now)
+    contact_ids = _fill_contacts(conn, now, rng, org_ids)
+    deal_ids = _fill_deals(conn, now, rng, org_ids, contact_ids)
+    _fill_activities(conn, now, rng, contact_ids, deal_ids)
+
+
+def _fill_organizations(conn: Connection, now: datetime) -> list[int]:
+    first_day = now - timedelta(days=FIRST_ADDED_DAYS_AGO)
+    rows = [
+        {
+            "name": name,
+            "industry": industry,
+            "website": website,
+            "notes": notes,
+            **added(_teammate(i), first_day + timedelta(days=i)),
+        }
+        for i, (name, industry, website, notes) in enumerate(ORGANIZATIONS)
+    ]
+    return _insert_all(conn, organizations, rows)
+
+
+def _fill_contacts(conn: Connection, now: datetime, rng: random.Random, org_ids: list[int]) -> list[int]:
+    first_day = now - timedelta(days=FIRST_ADDED_DAYS_AGO - len(ORGANIZATIONS))
+    rows = []
+    for i, (name, job_title, org, status) in enumerate(CONTACTS):
+        first, last = name.lower().split(" ", 1)
+        domain = ORGANIZATIONS[org][2] if org is not None else "mail.com"
+        rows.append(
+            {
+                "name": name,
+                "job_title": job_title,
+                "organization_id": org_ids[org] if org is not None else None,
+                "status": status,
+                "email": f"{first}.{last.replace(' ', '')}@{domain}",
+                "phone": f"+1 555 {rng.randint(100, 999)} {rng.randint(1000, 9999)}",
+                **added(_teammate(i), first_day + timedelta(days=i // 2)),
+            }
+        )
+    return _insert_all(conn, contacts, rows)
+
+
+def _fill_deals(
+    conn: Connection, now: datetime, rng: random.Random, org_ids: list[int], contact_ids: list[int]
+) -> list[int]:
+    """Add the deals, with the stage-change entries that lead to each one's stage."""
+    on = now.date()
+    deal_rows, moves = [], []
+    positions = {stage: 0 for stage in STAGES}
+    for i, (name, org, contact, stage, dollars, rule) in enumerate(DEALS):
+        close = _close_date(rule, on)
+        path = _path(stage, name)
+        # Spread out before the close date for closed deals, and before today for open ones.
+        last_day = min(close, on) if stage in ("won", "lost") else on - timedelta(days=rng.randint(1, 20))
+        step = rng.randint(6, 12)
+        first_day = last_day - timedelta(days=step * (len(path) - 1))
+        deal_rows.append(
+            {
+                "name": name,
+                "organization_id": org_ids[org],
+                "contact_id": contact_ids[contact],
+                "stage": stage,
+                "value_cents": dollars * 100,
+                "probability": USUAL_PROBABILITY[stage],
+                "close_date": close,
+                "position": positions[stage],
+                **added(_teammate(i), _at(first_day, 9, 0, now.tzinfo)),
+            }
+        )
+        positions[stage] += 1
+        for move, (old, new) in enumerate(pairwise(path)):
+            day = first_day + timedelta(days=step * (move + 1))
+            moment = min(_at(day, 9 + (move * 2) % 8, rng.choice([4, 18, 32, 42, 55]), now.tzinfo), now)
+            moves.append((i, f"Moved from {old.capitalize()} to {new.capitalize()}", moment))
+
+    deal_ids = _insert_all(conn, deals, deal_rows)
+    entries = [
+        {
+            "type": "stage_change",
+            "deal_id": deal_ids[i],
+            "description": description,
+            "occurred_at": moment,
+            **added(_teammate(i), moment),
+        }
+        for i, description, moment in moves
+    ]
+    conn.execute(activities.insert(), entries)
+    return deal_ids
+
+
+def _fill_activities(
+    conn: Connection, now: datetime, rng: random.Random, contact_ids: list[int], deal_ids: list[int]
+) -> None:
+    on = now.date()
+    rows = []
+    for i, (kind, contact, deal, description, days_ago, follow) in enumerate(ENTRIES):
+        day = on - timedelta(days=days_ago)
+        moment = _at(day, 9 + rng.randint(0, 7), rng.choice([0, 10, 15, 20, 30, 42, 45, 50]), now.tzinfo)
+        if days_ago == 0:
+            moment = min(moment, now - timedelta(minutes=5))
+        follow_up, done = None, False
+        if follow:
+            rule, days = follow
+            follow_up = on - timedelta(days=days) if rule in ("overdue", "done") else on + timedelta(days=days)
+            done = rule == "done"
+        rows.append(
+            {
+                "type": kind,
+                "contact_id": contact_ids[contact],
+                "deal_id": deal_ids[deal] if deal is not None else None,
+                "description": description,
+                "occurred_at": moment,
+                "follow_up_date": follow_up,
+                "done": done,
+                **added(_teammate(i), moment),
+            }
+        )
+    conn.execute(activities.insert(), rows)
+
+
+def seed(engine: Engine, now: datetime | None = None) -> None:
+    """R4: replace everything with fresh sample data, all or nothing."""
     with writing(engine) as conn:
         metadata.drop_all(conn)
-        metadata.create_all(conn)
+        migrate_from_nothing(conn)
+        fill(conn, now)
 
-        org_ids = []
-        for name, industry, website, notes in ORGANIZATIONS:
-            org_ids.append(insert_row(conn, organizations, name=name, industry=industry, website=website, notes=notes))
 
-        contact_ids = []
-        for name, job_title, org, status in CONTACTS:
-            first, last = name.lower().split(" ", 1)
-            domain = ORGANIZATIONS[org][2] if org is not None else "mail.com"
-            contact_ids.append(
-                insert_row(
-                    conn,
-                    contacts,
-                    name=name,
-                    job_title=job_title,
-                    organization_id=org_ids[org] if org is not None else None,
-                    status=status,
-                    email=f"{first}.{last.replace(' ', '')}@{domain}",
-                    phone=f"+1 555 {rng.randint(100, 999)} {rng.randint(1000, 9999)}",
-                )
-            )
+def _confirmed() -> bool:
+    """Only `wipe`, typed by a person, counts."""
+    try:
+        return input("Type wipe to go ahead: ") == "wipe"
+    except EOFError:
+        return False
 
-        deal_ids = []
-        positions = {stage: 0 for stage in STAGES}
-        for name, org, contact, stage, dollars, rule in DEALS:
-            close = _close_date(rule, on)
-            deal_ids.append(
-                insert_row(
-                    conn,
-                    deals,
-                    name=name,
-                    organization_id=org_ids[org],
-                    contact_id=contact_ids[contact],
-                    stage=stage,
-                    value_cents=dollars * 100,
-                    probability=USUAL_PROBABILITY[stage],
-                    close_date=close,
-                    position=positions[stage],
-                )
-            )
-            positions[stage] += 1
 
-            # Stage-change entries that lead to the deal's stage, spread out before the
-            # close date for closed deals and before today for open ones.
-            path = _path(stage, name)
-            last_day = min(close, on) if stage in ("won", "lost") else on - timedelta(days=rng.randint(1, 20))
-            step = rng.randint(6, 12)
-            for i, (old, new) in enumerate(pairwise(path)):
-                day = last_day - timedelta(days=step * (len(path) - 2 - i))
-                moment = min(_at(day, 9 + (i * 2) % 8, rng.choice([4, 18, 32, 42, 55])), now)
-                conn.execute(
-                    activities.insert().values(
-                        type="stage_change",
-                        deal_id=deal_ids[-1],
-                        description=f"Moved from {old.capitalize()} to {new.capitalize()}",
-                        occurred_at=moment,
-                    )
-                )
-
-        for kind, contact, deal, text, days_ago, follow in ENTRIES:
-            day = on - timedelta(days=days_ago)
-            moment = _at(day, 9 + rng.randint(0, 7), rng.choice([0, 10, 15, 20, 30, 42, 45, 50]))
-            if days_ago == 0:
-                moment = min(moment, now - timedelta(minutes=5))
-            follow_up, done = None, False
-            if follow:
-                rule, days = follow
-                follow_up = on - timedelta(days=days) if rule in ("overdue", "done") else on + timedelta(days=days)
-                done = rule == "done"
-            conn.execute(
-                activities.insert().values(
-                    type=kind,
-                    contact_id=contact_ids[contact],
-                    deal_id=deal_ids[deal] if deal is not None else None,
-                    description=text,
-                    occurred_at=moment,
-                    follow_up_date=follow_up,
-                    done=done,
-                )
-            )
+def main() -> None:
+    try:
+        engine = get_engine()
+    except SettingsError as error:
+        sys.exit(str(error))
+    database = describe_database(engine.url)
+    print(f"This deletes all data in {database}, and loads fresh sample data.", flush=True)
+    if engine.dialect.name != "sqlite" and not _confirmed():
+        sys.exit("\nNothing was changed.")
+    seed(engine)
+    print(f"Sample data loaded into {database}. Refresh the browser if Accountable is open.")
 
 
 if __name__ == "__main__":
-    seed(get_engine())
-    print(f"Sample data loaded into {db_path()}. Refresh the browser if Accountable is open.")
+    main()

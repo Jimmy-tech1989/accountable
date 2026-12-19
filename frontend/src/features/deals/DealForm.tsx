@@ -4,15 +4,9 @@ import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 import { withDateCheck } from "../../components/dateCheck";
-import {
-  applyServerErrors,
-  DateField,
-  MoneyField,
-  SelectField,
-  TextField,
-  type OptionGroup,
-} from "../../components/fields";
+import { DateField, MoneyField, SelectField, TextField, type OptionGroup } from "../../components/fields";
 import { FormDialog } from "../../components/FormDialog";
+import { useRecordForm } from "../../components/SaveConflict";
 import { centsToDollarsText, dollarsToCents } from "../../lib/format";
 import { STAGE_NAMES, STAGES, USUAL_PROBABILITY, type Stage } from "../../lib/stages";
 import type { Contact, Deal } from "../../types";
@@ -119,11 +113,24 @@ function DealFormDialog({ onOpenChange, deal, stage = "new" }: Omit<Props, "open
   const save = useSaveDeal();
   const organizations = useOrganizations();
   const contacts = useContacts();
-  const [formError, setFormError] = useState<string | null>(null);
   const [probabilityTyped, setProbabilityTyped] = useState(false);
-  const { register, control, handleSubmit, setError, setFocus, setValue, formState } = useForm<DealValues>({
+  const form = useForm<DealValues>({
     resolver: withDateCheck(zodResolver(dealSchema)),
     defaultValues: dealDefaults(deal, stage),
+  });
+  const { register, control, setFocus, setValue, formState } = form;
+  const { opened, onSubmit, formError, conflict } = useRecordForm({
+    form,
+    noun: "deal",
+    record: deal,
+    toValues: (current: Deal) => dealDefaults(current),
+    save: (values, opened, version) => save.mutateAsync({ id: opened?.id, version, body: toDealBody(values) }),
+    onSaved: () => {
+      toast("Deal saved");
+      onOpenChange(false);
+    },
+    onLoaded: () => setProbabilityTyped(false),
+    renamedFields: { value_cents: "value" },
   });
   const errors = formState.errors;
 
@@ -137,21 +144,11 @@ function DealFormDialog({ onOpenChange, deal, stage = "new" }: Omit<Props, "open
   const stageField = register("stage", {
     onChange: (e) => {
       // A deal takes its new stage's usual probability, unless one was typed in this form (concern 6).
-      if (!probabilityTyped) setValue("probability", String(probabilityForStage(e.target.value as Stage, deal)));
+      if (!probabilityTyped) setValue("probability", String(probabilityForStage(e.target.value as Stage, opened)));
     },
   });
   const probabilityField = register("probability", {
     onChange: () => setProbabilityTyped(true),
-  });
-
-  const onSubmit = handleSubmit(async (values) => {
-    try {
-      await save.mutateAsync({ id: deal?.id, body: toDealBody(values) });
-      toast("Deal saved");
-      onOpenChange(false);
-    } catch (e) {
-      setFormError(applyServerErrors(e, setError, Object.keys(values), { value_cents: "value" }) || null);
-    }
   });
 
   return (
@@ -162,6 +159,7 @@ function DealFormDialog({ onOpenChange, deal, stage = "new" }: Omit<Props, "open
       onSubmit={onSubmit}
       submitting={save.isPending}
       formError={formError}
+      conflict={conflict}
     >
       <TextField className="wide" label="Name" error={errors.name?.message} {...register("name")} />
       <SelectField

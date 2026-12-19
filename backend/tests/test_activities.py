@@ -1,5 +1,5 @@
 def body(**fields):
-    return {"type": "call", "description": "Call", "occurred_at": "2026-06-10T09:00:00", **fields}
+    return {"type": "call", "description": "Call", "occurred_at": "2026-06-10T09:00:00Z", **fields}
 
 
 def test_create_needs_a_contact_or_a_deal(api, client):
@@ -19,7 +19,7 @@ def test_stage_change_entries_cannot_be_created_edited_or_deleted(api, client):
     client.post(f"/api/deals/{deal['id']}/move", json={"stage": "qualified", "position": 0})
     entry = client.get(f"/api/activities?deal_id={deal['id']}").json()[0]
     assert entry["type"] == "stage_change"
-    assert client.put(f"/api/activities/{entry['id']}", json=body(deal_id=deal["id"])).status_code == 409
+    assert client.put(f"/api/activities/{entry['id']}", json=body(deal_id=deal["id"], version=1)).status_code == 409
     assert client.delete(f"/api/activities/{entry['id']}").status_code == 409
     assert client.patch(f"/api/activities/{entry['id']}/done", json={"done": True}).status_code == 409
 
@@ -27,7 +27,8 @@ def test_stage_change_entries_cannot_be_created_edited_or_deleted(api, client):
 def test_update_and_delete(api, client):
     contact = api.contact()
     entry = api.activity("Old text", contact_id=contact["id"])
-    changed = client.put(f"/api/activities/{entry['id']}", json=body(description="New text", contact_id=contact["id"]))
+    edit = body(description="New text", contact_id=contact["id"], version=entry["version"])
+    changed = client.put(f"/api/activities/{entry['id']}", json=edit)
     assert changed.json()["description"] == "New text"
     assert client.delete(f"/api/activities/{entry['id']}").status_code == 204
     assert client.get("/api/activities").json() == []

@@ -4,7 +4,7 @@ import type { Activity } from "../../types";
 import { TYPE_COLORS, TYPE_NAMES } from "../activities/Timeline";
 import styles from "./RecentActivity.module.css";
 
-/** R40: the 10 latest activities of every type, each linking to its contact or deal. */
+/** R40: the 10 latest activities of every type, each with who added it and linking to its contact or deal. */
 export function RecentActivity({ entries }: { entries: Activity[] }) {
   if (entries.length === 0)
     return <p className={styles.empty}>Nothing logged yet. Log an activity from a contact or deal.</p>;
@@ -26,7 +26,7 @@ export function RecentActivity({ entries }: { entries: Activity[] }) {
             {a.contact_id && a.deal_id && ", "}
             {a.deal_id && <Link to={`/deals/${a.deal_id}`}>{a.deal_name}</Link>}
             {", "}
-            <span className="num">{dateTime(a.occurred_at)}</span>
+            <span className="num">{dateTime(a.occurred_at)}</span>, by {a.created_by_name}
           </div>
         </li>
       ))}

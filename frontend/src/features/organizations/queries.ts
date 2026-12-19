@@ -15,11 +15,14 @@ export function useOrganization(id: number) {
   });
 }
 
+/** An edit sends the version it replaces, so the backend can refuse an out-of-date one (R67). */
 export function useSaveOrganization() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, body }: { id?: number; body: OrganizationBody }) =>
-      id ? api.put<Organization>(`/organizations/${id}`, body) : api.post<Organization>("/organizations", body),
+    mutationFn: ({ id, version, body }: { id?: number; version?: number; body: OrganizationBody }) =>
+      id
+        ? api.put<Organization>(`/organizations/${id}`, { ...body, version })
+        : api.post<Organization>("/organizations", body),
     onSuccess: () => queryClient.invalidateQueries(),
   });
 }

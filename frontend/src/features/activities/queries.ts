@@ -13,11 +13,12 @@ export type ActivityBody = {
   done: boolean;
 };
 
+/** An edit sends the version it replaces, so the backend can refuse an out-of-date one (R67). */
 export function useSaveActivity() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, body }: { id?: number; body: ActivityBody }) =>
-      id ? api.put<Activity>(`/activities/${id}`, body) : api.post<Activity>("/activities", body),
+    mutationFn: ({ id, version, body }: { id?: number; version?: number; body: ActivityBody }) =>
+      id ? api.put<Activity>(`/activities/${id}`, { ...body, version }) : api.post<Activity>("/activities", body),
     onSuccess: () => queryClient.invalidateQueries(),
   });
 }

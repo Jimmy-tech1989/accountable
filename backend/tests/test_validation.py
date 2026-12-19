@@ -1,5 +1,7 @@
 """R16: the backend refuses bad input with a 422 that names the field in plain words."""
 
+import json
+
 import pytest
 
 
@@ -20,14 +22,14 @@ def errors(response) -> dict[str, str]:
         ("/api/deals", {"name": "D", "stage": "new", "value_cents": ""}, "value_cents", "Value is required"),
         (
             "/api/activities",
-            {"type": "note", "occurred_at": "2026-06-01T10:00", "contact_id": 1},
+            {"type": "note", "occurred_at": "2026-06-01T10:00Z", "contact_id": 1},
             "description",
             "Description is required",
         ),
         ("/api/activities", {"type": "note", "description": "x", "contact_id": 1}, "occurred_at", "Date is required"),
         (
             "/api/activities",
-            {"description": "x", "occurred_at": "2026-06-01T10:00", "contact_id": 1},
+            {"description": "x", "occurred_at": "2026-06-01T10:00Z", "contact_id": 1},
             "type",
             "Type is required",
         ),
@@ -79,7 +81,7 @@ def test_deal_rules(client, fields, field, message):
 
 
 def test_activity_needs_a_link(client):
-    body = {"type": "note", "description": "x", "occurred_at": "2026-06-01T10:00"}
+    body = {"type": "note", "description": "x", "occurred_at": "2026-06-01T10:00Z"}
     assert errors(client.post("/api/activities", json=body))["contact_id"] == "Choose a contact or a deal, or both"
 
 
@@ -101,11 +103,11 @@ def test_largest_value_is_saved(client):
     assert response.json()["value_cents"] == 1_000_000_000_000
 
 
-HUGE = 99999999999999999999  # more than SQLite's largest integer
+HUGE = 2**31  # one more than Postgres's largest ordinary integer
 
 
 @pytest.mark.parametrize("kind", ["organizations", "contacts", "deals"])
-@pytest.mark.parametrize("number", [HUGE, -HUGE])
+@pytest.mark.parametrize("number", [HUGE, 10**20, -HUGE])
 def test_a_record_number_out_of_range_is_refused(client, kind, number):
     assert client.get(f"/api/{kind}/{number}").status_code == 422
     assert client.get(f"/api/{kind}/{number}/delete-impact").status_code == 422
@@ -119,3 +121,48 @@ def test_a_link_out_of_range_is_refused(client):
     assert errors(deal)["contact_id"] == "Contact is not a record number"
     for field in ("contact_id", "deal_id"):
         assert client.get("/api/activities", params={field: HUGE}).status_code == 422
+
+
+def test_a_save_needs_the_version_it_was_opened_with(api, client):
+    org = api.org()
+    assert errors(client.put(f"/api/organizations/{org['id']}", json={"name": "O"}))["version"] == "Version is required"
+
+
+@pytest.mark.parametrize(
+    "occurred_at, message",
+    [
+        ("2026-06-01T10:00:00", "Date must say which time zone it is in"),
+        ("0001-01-01T00:00:00+14:00", "Date is too far in the past or the future"),
+        ("9999-12-31T23:59:00-05:00", "Date is too far in the past or the future"),
+        ("soon", "Date must be a date and time"),
+    ],
+)
+def test_a_time_needs_an_offset_and_to_exist_in_utc(client, occurred_at, message):
+    body = {"type": "note", "description": "x", "contact_id": 1, "occurred_at": occurred_at}
+    assert errors(client.post("/api/activities", json=body))["occurred_at"] == message
+
+
+ORGANIZATION = {"name": "O"}
+CONTACT = {"name": "A"}
+ACTIVITY = {"type": "note", "description": "x", "contact_id": 1, "occurred_at": "2026-06-01T10:00:00Z"}
+
+
+@pytest.mark.parametrize(
+    "path, body, field, label",
+    [
+        ("/api/organizations", ORGANIZATION, "name", "Name"),
+        ("/api/organizations", ORGANIZATION, "website", "Website"),
+        ("/api/organizations", ORGANIZATION, "industry", "Industry"),
+        ("/api/organizations", ORGANIZATION, "notes", "Notes"),
+        ("/api/contacts", CONTACT, "name", "Name"),
+        ("/api/contacts", CONTACT, "phone", "Phone"),
+        ("/api/contacts", CONTACT, "job_title", "Job title"),
+        ("/api/deals", {"stage": "new", "value_cents": 0}, "name", "Name"),
+        ("/api/activities", ACTIVITY, "description", "Description"),
+    ],
+)
+@pytest.mark.parametrize("character", ["\\u0000", "\\ud800"])
+def test_text_the_database_cannot_store_is_refused(client, path, body, field, label, character):
+    text = json.dumps({**body, field: "a?b"}).replace("?", character)
+    response = client.post(path, content=text, headers={"Content-Type": "application/json"})
+    assert errors(response)[field] == f"{label} has a character that can't be saved"

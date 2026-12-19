@@ -38,6 +38,23 @@ test("the page shows notes, website, contacts, deals and timeline (R25)", async 
   expect(screen.getByText("Late")).toBeInTheDocument();
 });
 
+test("the page says who added it, and who last changed it only once it has changed (R57)", async () => {
+  const page = { ...northwind, contacts: [], deals: [], timeline: [] };
+  const routes: Record<string, unknown> = { "GET /organizations/1": page };
+  stubApi(routes);
+  const { unmount } = renderApp("/organizations/1");
+  expect(await screen.findByText(/^Added by/)).toHaveTextContent("Added by Ed Donner, 1 Jun 2026");
+  expect(screen.queryByText(/Last changed by/)).not.toBeInTheDocument();
+  unmount();
+
+  // Already 3 June in UTC, and still the 2nd in New York.
+  const change = { version: 2, updated_by_name: "Maya Chen", updated_at: "2026-06-03T02:00:00Z" };
+  routes["GET /organizations/1"] = { ...page, ...change };
+  renderApp("/organizations/1");
+  expect(await screen.findByText(/^Last changed by/)).toHaveTextContent("Last changed by Maya Chen, 2 Jun 2026");
+  expect(screen.getByText(/^Added by/)).toHaveTextContent("Added by Ed Donner");
+});
+
 test("a website keeps its own http or https", () => {
   expect(websiteHref("http://example.com")).toBe("http://example.com");
   expect(websiteHref("example.com")).toBe("https://example.com");

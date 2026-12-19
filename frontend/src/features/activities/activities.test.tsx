@@ -36,7 +36,14 @@ test("editing keeps the activity's own time, and a follow-up can be marked done"
   await userEvent.click(within(dialog).getByLabelText("Follow-up done"));
   await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
   expect(await screen.findByText("Activity saved")).toBeInTheDocument();
-  expect(sent[0].body).toMatchObject({ occurred_at: "2026-06-10T09:30:15", done: true });
+  expect(sent[0].body).toMatchObject({ occurred_at: "2026-06-10T09:30:15Z", done: true, version: 1 });
+});
+
+test("each entry says who added it, and when on the user's own clock (R28, R65)", async () => {
+  onDealPage({ "GET /deals/8": { ...aDeal(), timeline: [{ ...call, created_by_name: "Maya Chen" }] } });
+  const entry = await screen.findByTestId("timeline-entry");
+  expect(entry).toHaveTextContent("by Maya Chen");
+  expect(entry).toHaveTextContent("05:30");
 });
 
 test("a year that isn't four digits is pointed out, not saved (R16)", async () => {

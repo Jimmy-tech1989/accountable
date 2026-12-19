@@ -2,6 +2,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 import type { FormEventHandler, ReactNode } from "react";
 import styles from "./FormDialog.module.css";
+import { SaveConflict, type ConflictChoice } from "./SaveConflict";
 
 type Props = {
   onOpenChange: (open: boolean) => void;
@@ -11,6 +12,8 @@ type Props = {
   onSubmit: FormEventHandler<HTMLFormElement>;
   submitting?: boolean;
   formError?: string | null;
+  /** A refused save (R67). Its two choices take the place of Save. */
+  conflict?: ConflictChoice | null;
   saveLabel?: string;
   children: ReactNode;
 };
@@ -23,9 +26,15 @@ export function FormDialog({
   onSubmit,
   submitting,
   formError,
+  conflict,
   saveLabel = "Save",
   children,
 }: Props) {
+  function loadTheirs() {
+    conflict?.onLoadTheirs();
+    focusFirstField();
+  }
+
   return (
     <Dialog.Root open onOpenChange={onOpenChange}>
       <Dialog.Portal>
@@ -46,6 +55,7 @@ export function FormDialog({
           </div>
           <form onSubmit={onSubmit} noValidate>
             <div className={styles.body}>{children}</div>
+            {conflict && <SaveConflict {...conflict} onLoadTheirs={loadTheirs} saving={submitting} />}
             {formError && (
               <p className={styles.formError} role="alert">
                 {formError}
@@ -55,9 +65,11 @@ export function FormDialog({
               <Dialog.Close type="button" className="btn btn-quiet">
                 Cancel
               </Dialog.Close>
-              <button type="submit" className="btn" disabled={submitting}>
-                {submitting ? "Saving" : saveLabel}
-              </button>
+              {!conflict && (
+                <button type="submit" className="btn" disabled={submitting}>
+                  {submitting ? "Saving" : saveLabel}
+                </button>
+              )}
             </div>
           </form>
         </Dialog.Content>

@@ -1,4 +1,4 @@
-import { API, apiGet, dialog, expect, reseed, test } from "./helpers";
+import { apiGet, apiSend, dialog, expect, reseed, test } from "./helpers";
 
 test.beforeAll(reseed);
 
@@ -91,7 +91,7 @@ test("an activity logged right after a stage change goes above it (R27)", async 
   const deal = (await apiGet<Deal[]>(page, "/deals")).find((d) => d.name === "Inventory sync")!;
   // Both have to happen in the same minute.
   while (new Date().getSeconds() < 1 || new Date().getSeconds() > 50) await page.waitForTimeout(250);
-  await page.request.post(`${API}/deals/${deal.id}/move`, { data: { stage: "negotiation", position: 0 } });
+  await apiSend(page, "POST", `/deals/${deal.id}/move`, { stage: "negotiation", position: 0 });
   await page.goto(`/deals/${deal.id}`);
   await page.getByRole("button", { name: "Log activity" }).click();
   await dialog(page).getByLabel("Description").fill("Why it moved on");

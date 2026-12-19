@@ -21,11 +21,12 @@ export function useContact(id: number) {
   return useQuery({ queryKey: ["contacts", id], queryFn: () => api.get<ContactDetail>(`/contacts/${id}`) });
 }
 
+/** An edit sends the version it replaces, so the backend can refuse an out-of-date one (R67). */
 export function useSaveContact() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, body }: { id?: number; body: ContactBody }) =>
-      id ? api.put<Contact>(`/contacts/${id}`, body) : api.post<Contact>("/contacts", body),
+    mutationFn: ({ id, version, body }: { id?: number; version?: number; body: ContactBody }) =>
+      id ? api.put<Contact>(`/contacts/${id}`, { ...body, version }) : api.post<Contact>("/contacts", body),
     onSuccess: () => queryClient.invalidateQueries(),
   });
 }

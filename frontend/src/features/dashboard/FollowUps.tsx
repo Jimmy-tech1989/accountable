@@ -31,7 +31,7 @@ export function FollowUps({ overdue, upcoming }: { overdue: Activity[]; upcoming
                 )}
                 {a.contact_id && <Link to={`/contacts/${a.contact_id}`}>{a.contact_name}</Link>}
                 {a.contact_id && a.deal_id && ", "}
-                {a.deal_id && <Link to={`/deals/${a.deal_id}`}>{a.deal_name}</Link>}
+                {a.deal_id && <Link to={`/deals/${a.deal_id}`}>{a.deal_name}</Link>}, added by {a.created_by_name}
               </div>
             </div>
             <DoneBox activity={a} label={`Done: ${a.description}`} />

@@ -113,3 +113,10 @@
   gap: 8px;
   white-space: nowrap;
 }
+
+/* Lined up with the text in the panels above. */
+.history {
+  padding: 0 24px;
+  font-size: 13px;
+  color: var(--ink-muted);
+}

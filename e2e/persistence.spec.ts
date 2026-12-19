@@ -1,7 +1,7 @@
 import { spawn } from "node:child_process";
 import path from "node:path";
-import { TEST_DB } from "../playwright.config";
-import { dialog, expect, reseed, test } from "./helpers";
+import { APP_ENV } from "../playwright.config";
+import { apiHeaders, dialog, expect, reseed, test } from "./helpers";
 
 test.beforeAll(reseed);
 
@@ -11,12 +11,12 @@ const RESTART_PORT = 8102;
 async function freshBackend() {
   const child = spawn("uv", ["run", "uvicorn", "app.main:app", "--port", String(RESTART_PORT)], {
     cwd: path.resolve(__dirname, "..", "backend"),
-    env: { ...process.env, ACCOUNTABLE_DB: TEST_DB },
+    env: { ...process.env, ...APP_ENV },
     stdio: "ignore",
   });
   for (let i = 0; i < 100; i++) {
     try {
-      const response = await fetch(`http://127.0.0.1:${RESTART_PORT}/api/health`);
+      const response = await fetch(`http://127.0.0.1:${RESTART_PORT}/health`);
       if (response.ok) return child;
     } catch {
       // not up yet
@@ -41,9 +41,9 @@ test("a change survives a refresh and a restart, and reseeding brings back the s
 
   const backend = await freshBackend();
   try {
-    const names = (
-      (await (await fetch(`http://127.0.0.1:${RESTART_PORT}/api/organizations`)).json()) as { name: string }[]
-    ).map((o) => o.name);
+    const url = `http://127.0.0.1:${RESTART_PORT}/api/organizations`;
+    const response = await fetch(url, { headers: await apiHeaders(page) });
+    const names = ((await response.json()) as { name: string }[]).map((o) => o.name);
     expect(names).toContain("Persistent Partners");
   } finally {
     backend.kill();

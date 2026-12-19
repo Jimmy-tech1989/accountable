@@ -1,14 +1,24 @@
 """Organizations: the companies we do business with."""
 
 from fastapi import APIRouter
-from sqlalchemy import Connection, func, select
+from sqlalchemy import BigInteger, Connection, cast, func, select
 
 from app.crm.activities import timeline
 from app.crm.contacts import contact_rows
 from app.crm.deals import deal_rows
-from app.crm.schemas import OrganizationIn, RecordId, not_found
-from app.crm.tables import OPEN_STAGES, contacts, deals, organizations
-from app.db import Db, Today, insert_row, writing
+from app.crm.schemas import (
+    OrganizationEdit,
+    OrganizationIn,
+    RecordId,
+    check_version,
+    not_found,
+    record,
+    save_change,
+    with_people,
+)
+from app.crm.tables import OPEN_STAGES, added, contacts, deals, organizations
+from app.db import Db, Now, Today, insert_row, writing
+from app.people import Me
 
 router = APIRouter(tags=["organizations"])
 
@@ -24,13 +34,14 @@ def organization_query():
         select(
             deals.c.organization_id,
             func.count().label("open_deal_count"),
-            func.sum(deals.c.value_cents).label("open_value_cents"),
+            # Postgres adds up 64-bit integers as a decimal.
+            cast(func.sum(deals.c.value_cents), BigInteger).label("open_value_cents"),
         )
         .where(deals.c.stage.in_(OPEN_STAGES))
         .group_by(deals.c.organization_id)
         .subquery()
     )
-    return (
+    query = (
         select(
             organizations,
             func.coalesce(contact_counts.c.contact_count, 0).label("contact_count"),
@@ -44,32 +55,26 @@ def organization_query():
         )
         .order_by(organizations.c.name, organizations.c.id)
     )
-
-
-def to_dict(row) -> dict:
-    data = dict(row._mapping)
-    data.pop("created_at", None)
-    data.pop("updated_at", None)
-    return data
+    return with_people(query, organizations)
 
 
 def get_organization(conn: Connection, organization_id: int) -> dict:
     row = conn.execute(organization_query().where(organizations.c.id == organization_id)).first()
     if row is None:
         raise not_found("Organization")
-    return to_dict(row)
+    return record(row)
 
 
 @router.get("/organizations")
 def list_organizations(engine: Db) -> list[dict]:
     with engine.connect() as conn:
-        return [to_dict(r) for r in conn.execute(organization_query())]
+        return [record(r) for r in conn.execute(organization_query())]
 
 
 @router.post("/organizations", status_code=201)
-def create_organization(body: OrganizationIn, engine: Db) -> dict:
+def create_organization(body: OrganizationIn, engine: Db, me: Me, at: Now) -> dict:
     with writing(engine) as conn:
-        new_id = insert_row(conn, organizations, **body.model_dump())
+        new_id = insert_row(conn, organizations, **body.model_dump(), **added(me.id, at))
         return get_organization(conn, new_id)
 
 
@@ -90,10 +95,11 @@ def read_organization(organization_id: RecordId, engine: Db, on: Today) -> dict:
 
 
 @router.put("/organizations/{organization_id}")
-def update_organization(organization_id: RecordId, body: OrganizationIn, engine: Db) -> dict:
+def update_organization(organization_id: RecordId, body: OrganizationEdit, engine: Db, me: Me, at: Now) -> dict:
     with writing(engine) as conn:
-        get_organization(conn, organization_id)
-        conn.execute(organizations.update().where(organizations.c.id == organization_id).values(**body.model_dump()))
+        current = get_organization(conn, organization_id)
+        check_version(current, body.version)
+        save_change(conn, organizations, current, me, at, **body.model_dump(exclude={"version"}))
         return get_organization(conn, organization_id)
 
 

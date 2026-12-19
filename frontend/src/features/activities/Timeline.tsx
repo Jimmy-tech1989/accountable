@@ -56,68 +56,71 @@ export function Timeline({ entries, on, empty }: Props) {
   const [editing, setEditing] = useState<Activity | null>(null);
   const [deleting, setDeleting] = useState<Activity | null>(null);
 
-  if (entries.length === 0) return <p className={styles.empty}>{empty}</p>;
-
   return (
     <>
-      <ol className={styles.list}>
-        {entries.map((a) => {
-          const Icon = ICONS[a.type];
-          const showContact = a.contact_id && a.contact_id !== on.contactId;
-          const showDeal = a.deal_id && a.deal_id !== on.dealId;
-          return (
-            <li key={a.id} className={styles.entry} data-testid="timeline-entry">
-              <span className={styles.icon} style={{ background: TYPE_COLORS[a.type] }} aria-hidden>
-                <Icon size={15} strokeWidth={2} />
-              </span>
-              <div className={styles.body}>
-                <div className={styles.top}>
-                  <p className={styles.text}>
-                    <span className="visually-hidden">{TYPE_NAMES[a.type]}: </span>
-                    {a.description}
+      {entries.length === 0 ? (
+        <p className={styles.empty}>{empty}</p>
+      ) : (
+        <ol className={styles.list}>
+          {entries.map((a) => {
+            const Icon = ICONS[a.type];
+            const showContact = a.contact_id && a.contact_id !== on.contactId;
+            const showDeal = a.deal_id && a.deal_id !== on.dealId;
+            return (
+              <li key={a.id} className={styles.entry} data-testid="timeline-entry">
+                <span className={styles.icon} style={{ background: TYPE_COLORS[a.type] }} aria-hidden>
+                  <Icon size={15} strokeWidth={2} />
+                </span>
+                <div className={styles.body}>
+                  <div className={styles.top}>
+                    <p className={styles.text}>
+                      <span className="visually-hidden">{TYPE_NAMES[a.type]}: </span>
+                      {a.description}
+                    </p>
+                    {a.type !== "stage_change" && (
+                      <div className={styles.tools}>
+                        <button
+                          type="button"
+                          className="icon-btn"
+                          aria-label={`Edit ${a.description}`}
+                          onClick={() => setEditing(a)}
+                        >
+                          <Pencil size={15} />
+                        </button>
+                        <button
+                          type="button"
+                          className="icon-btn danger"
+                          aria-label={`Delete ${a.description}`}
+                          onClick={() => setDeleting(a)}
+                        >
+                          <Trash2 size={15} />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                  <p className={styles.meta}>
+                    <span>{TYPE_NAMES[a.type]}</span>
+                    <span className="num">{dateTime(a.occurred_at)}</span>
+                    <span>by {a.created_by_name}</span>
+                    {showContact && <Link to={`/contacts/${a.contact_id}`}>{a.contact_name}</Link>}
+                    {showDeal && <Link to={`/deals/${a.deal_id}`}>{a.deal_name}</Link>}
                   </p>
-                  {a.type !== "stage_change" && (
-                    <div className={styles.tools}>
-                      <button
-                        type="button"
-                        className="icon-btn"
-                        aria-label={`Edit ${a.description}`}
-                        onClick={() => setEditing(a)}
-                      >
-                        <Pencil size={15} />
-                      </button>
-                      <button
-                        type="button"
-                        className="icon-btn danger"
-                        aria-label={`Delete ${a.description}`}
-                        onClick={() => setDeleting(a)}
-                      >
-                        <Trash2 size={15} />
-                      </button>
+                  {a.follow_up_date && (
+                    <div className={`${styles.followUp} ${a.done ? styles.isDone : ""}`}>
+                      <DoneBox activity={a} />
+                      <span>
+                        Follow up <span className="num">{shortDate(a.follow_up_date)}</span>
+                      </span>
+                      {a.overdue && <OverdueTag />}
+                      {a.done && <span className={styles.doneText}>Done</span>}
                     </div>
                   )}
                 </div>
-                <p className={styles.meta}>
-                  <span>{TYPE_NAMES[a.type]}</span>
-                  <span className="num">{dateTime(a.occurred_at)}</span>
-                  {showContact && <Link to={`/contacts/${a.contact_id}`}>{a.contact_name}</Link>}
-                  {showDeal && <Link to={`/deals/${a.deal_id}`}>{a.deal_name}</Link>}
-                </p>
-                {a.follow_up_date && (
-                  <div className={`${styles.followUp} ${a.done ? styles.isDone : ""}`}>
-                    <DoneBox activity={a} />
-                    <span>
-                      Follow up <span className="num">{shortDate(a.follow_up_date)}</span>
-                    </span>
-                    {a.overdue && <OverdueTag />}
-                    {a.done && <span className={styles.doneText}>Done</span>}
-                  </div>
-                )}
-              </div>
-            </li>
-          );
-        })}
-      </ol>
+              </li>
+            );
+          })}
+        </ol>
+      )}
       <ActivityForm open={editing !== null} onOpenChange={(o) => !o && setEditing(null)} activity={editing} />
       {deleting && (
         <DeleteDialog

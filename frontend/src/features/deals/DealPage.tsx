@@ -20,7 +20,8 @@ export function DealPage() {
   const [deleting, setDeleting] = useState(false);
   const [logging, setLogging] = useState(false);
 
-  if (!deal.data || isMissing(deal.error)) return <RecordFallback what="deal" error={deal.error} />;
+  // An open form stays, to say itself that the record was deleted (R67).
+  if (!deal.data || (isMissing(deal.error) && !editing)) return <RecordFallback what="deal" error={deal.error} />;
   const d = deal.data;
   const notSet = <span className="muted">Not set</span>;
 
@@ -29,6 +30,7 @@ export function DealPage() {
       <RecordLayout
         kind="Deal"
         name={d.name}
+        record={d}
         tags={
           <>
             <StageBadge stage={d.stage} />

@@ -1,0 +1,50 @@
+.page {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+
+.box {
+  width: 400px;
+  padding: 36px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 28px;
+}
+
+.logo {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius);
+  background: var(--midnight);
+  color: var(--sea-green);
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 18px;
+}
+
+.name {
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.form {
+  display: grid;
+  gap: 18px;
+}
+
+.problem {
+  color: var(--raspberry-ink);
+  font-weight: 500;
+}
+
+.submit {
+  justify-content: center;
+}
