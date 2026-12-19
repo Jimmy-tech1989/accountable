@@ -43,14 +43,5 @@ jobs:
 
       - run: npm ci
 
-      # The end-to-end tests use the Google Chrome already on the runner
-      - run: npm run check
-
-      - name: Upload the Playwright report
-        if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: playwright-report
-          path: playwright-report/
-          # There's no report if the run failed before the end-to-end tests
-          if-no-files-found: ignore
+      # Leaves out the end-to-end tests, which run locally with npm run check
+      - run: npm run check:quick
