@@ -11,7 +11,7 @@ Part of the spec. `docs/spec.md` has the summary and the index. What all records
 - **R11.** The usual probabilities are New 10%, Qualified 20%, Proposal 40%, Negotiation 70%, Won 100%, Lost 0%. A new deal starts with its stage's usual probability unless one is typed. When a deal's stage changes, its probability becomes the new stage's usual one, except as in concern 6. In the deal form, changing the stage and then changing it back brings back the deal's own probability.
 - **R12.** When an existing deal's stage changes, by a drag or in the form, the app writes a stage-change activity on the deal, such as "Moved from Proposal to Negotiation", dated now.
 - **R13.** When a deal moves to Won or Lost, its close date becomes today, unless the same save gives it a different date. A deal created as Won or Lost with no close date gets today. The date can be edited after, but a Won or Lost deal always has one: clearing it keeps the date it had. The contact's status doesn't change.
-- **R14.** A deal is late when its stage is New, Qualified, Proposal or Negotiation and its close date is before today.
+- **R14.** A deal is late when its stage is New, Qualified, Proposal or Negotiation and its close date is before today, meaning the user's own today (R65).
 
 ## Deleting
 

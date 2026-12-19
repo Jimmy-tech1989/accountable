@@ -26,11 +26,19 @@ A small team shares one Accountable on the web. Everyone signs in and works on t
 - `npm run seed` says which database it will wipe. When that's Supabase, it goes ahead only after a typed confirmation. A local SQLite file is reseeded without asking, as now.
 - No new dependencies unless the plan makes the case for one.
 
+Decided while writing the spec (2026-12-19):
+
+- A signed-in person can change their password from the user menu.
+- Saving over a teammate's newer change is refused, and the person chooses which version to keep.
+- Record pages also show who last changed a record.
+- Light stays the default theme until someone chooses another.
+- Postgres is checked by hand against Supabase before each deploy, not by automatic tests.
+
 ## Not in this change
 
 - Roles and permissions: everyone can do everything.
 - Moving the data in the local SQLite file to Supabase. Supabase starts with the sample data.
-- Signing in with Google, magic links or a password reset.
+- Signing in with Google, magic links or a reset for a forgotten password.
 
 ## Success criteria
 

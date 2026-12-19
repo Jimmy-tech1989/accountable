@@ -16,4 +16,4 @@ Part of the spec. `docs/spec.md` has the summary and the index. The rules for st
 
 ## Visual design
 
-**Pipeline.** At the top, a Midnight strip with the page title, the open deals, open value and expected revenue, and a Sea Green Add deal button on the right. Below it, six columns side by side, scrolling sideways if the screen is narrow, each tinted in its stage color. Cards are rounded, in the panel color. A dragged card tilts slightly and lifts with a stronger shadow, and in dark mode it turns Midnight. Each column's "Add deal" button sits under its last card.
+**Pipeline.** Under the top bar, a Midnight strip with the page title, the open deals, open value and expected revenue, and a Sea Green Add deal button on the right. Below it, six columns side by side, scrolling sideways if the screen is narrow, each tinted in its stage color. Cards are rounded, in the panel color. A dragged card tilts slightly and lifts with a stronger shadow, and in dark mode it turns Midnight. Each column's "Add deal" button sits under its last card.
