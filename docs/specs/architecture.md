@@ -11,10 +11,12 @@ package.json            npm scripts, workspaces: ["frontend"]
 pyproject.toml, uv.lock backend dependencies
 playwright.config.ts    starts the app for the end-to-end tests
 render.yaml             the Render service, without the settings' values
+scripts/                with-env.mjs, which runs a command with your settings loaded
 backend/
   app/
     main.py             FastAPI app, routes under /api, the built frontend, startup, plain-word errors
-    db.py               database address, engine, transactions, today() and now()
+    settings.py         reads the settings and names any that are missing
+    db.py               engine, transactions, today() and now()
     people.py           checks the token, the signed-in user, names and initials
     search.py           the search in the top bar
     migrations/         one file for each change to the tables
@@ -29,6 +31,7 @@ frontend/src/
   main.tsx, App.tsx     setup, and the route for each page
   styles.css            brand tokens as CSS variables for both modes, base styles, buttons, panels
   api.ts, types.ts      fetch wrapper, and the shapes the API returns
+  auth.ts               signing in and out, the only file that talks to Supabase
   lib/                  money, dates, stages and their colors
   components/           layout, top bar, user menu, search, data table, record page layout, form and delete dialogs, fields, tags
   features/             organizations, contacts, deals, activities, pipeline, dashboard, sign-in

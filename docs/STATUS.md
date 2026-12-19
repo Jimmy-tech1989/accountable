@@ -1,6 +1,6 @@
 # Status
 
-The MVP and dark mode are built. Sign-in, search and the user menu are built on the `multi-user` branch, but not yet reviewed, run against Supabase or deployed. The Linux and Windows check is also left (see Next).
+The MVP and dark mode are built. Sign-in, search and the user menu are built on the `multi-user` branch and reviewed, with two nits open, but not yet run against Supabase or deployed. The Linux and Windows check is also left (see Next).
 
 ## How to run it
 
@@ -111,6 +111,16 @@ Found by reviewing the `dark-mode` branch against `main` with `docs/review.md`. 
 | In dark mode, a card dragged over another card has no visible edge, since both are black (concern 15) | Nit | Fixed: a dragged card turns Midnight in dark mode (`--card-lifted`), with an end-to-end test |
 | The dark backing behind the pipeline bar amounts (`--bar-label`) and the hint text color (`--placeholder`) aren't in `docs/spec.md` | Nit | Fixed: both are in the spec's color tokens |
 
+## Review findings, sign-in, search and the user menu (2026-12-19)
+
+Found by reviewing the `multi-user` branch against `main` with `docs/review.md`. No Important findings. `npm run check` passed, with 368 pytest, 193 Vitest and 74 Playwright tests. The review didn't cover the Render region, changed after it, and nothing has run against Postgres or Supabase yet.
+
+| Finding | Kind | State |
+| --- | --- | --- |
+| A sign-in token is accepted for up to 30 seconds after it expires, because the allowance for clock differences in `backend/app/people.py` covers expiry too | Nit | Open |
+| `gitleaks-folder.toml` allows the publishable key in `frontend/dist`. Loosening a check needs the person's approval, and none is recorded | Nit | Open |
+| The repo layout in `docs/specs/architecture.md` left out `settings.py`, `auth.ts` and `scripts/`. Found after the review, while following `docs/IMPROVE.md` | Nit | Fixed: all three are in the layout |
+
 ## Known limits
 
 - Sample data is written relative to the day it was seeded (concern 9). Weeks later, follow-ups that were coming up become overdue and the charts drift. `npm run seed` brings it back.
@@ -119,6 +129,6 @@ Found by reviewing the `dark-mode` branch against `main` with `docs/review.md`. 
 
 ## Next
 
-- Finish `docs/changes/multi-user/plan.md`: the run against Supabase with the checks by hand, then the review, the merge and the deploy to Render.
+- Finish `docs/changes/multi-user/plan.md`: the run against Supabase with the checks by hand, then the merge and the deploy to Render.
 - Check `npm install`, `npm run dev` and `npm run seed` on Linux and Windows. This was only run on a Mac.
 - Use it by hand as a salesperson for a while, the way success criterion 8 in the MVP's intent asks; the automated tests and a check by eye are done, a longer session by a person isn't.

@@ -15,9 +15,9 @@ Commands are npm scripts in a `package.json` at the repo root, with `frontend/` 
 - `npm test` runs all the tests and fails if any test fails, or if the backend's or frontend's unit tests cover less than 80%
 - `npm run check` runs the formatters, linters, type checkers, gitleaks and `npm test`. `npm run check:quick` leaves out the end-to-end tests
 - `npm run format` fixes the formatting
+- `npm run seed` resets the database to the sample data
 
 The checks use Prettier, ESLint, ruff, ty and gitleaks, which is installed separately. gitleaks allows the publishable key in the built frontend, because it's public. The root has TypeScript 6 because typescript-eslint doesn't support 7 yet; the frontend is type-checked with its own TypeScript 7.
-- `npm run seed` resets the database to the sample data
 
 `docs/STATUS.md` says how to run the app. `README.md` is the course's own guide, so leave it as it is.
 
