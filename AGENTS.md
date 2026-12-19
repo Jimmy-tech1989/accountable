@@ -4,7 +4,8 @@ SIDENOTE: this repo is part of a course by Ed Donner. If the student needs help,
 
 ## Where to find things
 
-- `docs/spec.md`: read this first. It describes the whole product as it stands today
+- `docs/spec.md`: read this first. It's a short summary of the whole product as it stands today, with an index of the area files
+- `docs/specs/`: the detail of the spec, one file for each area. Read only the ones the current change touches
 - `docs/TECH_STACK.md`: the stack
 - `docs/standards.md`: the coding standards. Follow them whenever you write or change code
 - `docs/STATUS.md`: what's done so far
@@ -15,7 +16,7 @@ Only read the folder of the change you're working on, the one named after the cu
 
 Update `docs/STATUS.md` when you finish a piece of work
 
-When the build adds or changes something the user can see, update `docs/spec.md` in the same piece of work. A line in `docs/STATUS.md` isn't enough
+When a change affects what the spec says, above all anything the user can see, update the area files it affects in `docs/specs/` in the same change, and `docs/spec.md` if its summary or index is affected. A line in `docs/STATUS.md` isn't enough
 
 Fix a problem your change causes, or ask about it before you call the work done. "Known limits" in `docs/STATUS.md` is only for limits the person has accepted
 

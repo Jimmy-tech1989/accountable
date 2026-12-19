@@ -23,7 +23,7 @@ You check how Accountable looks and works in the browser, and report what you fi
 ## Before you start
 
 - The app is at http://localhost:5173 unless you're given another address. If it doesn't open, report that and stop: you can't start it yourself.
-- The brand skill is already loaded. Read `docs/spec.md` too, above all its requirements for each page, Look and feel, Dark mode and Visual design. Where the spec is more specific than the brand skill or records an exception to it, follow the spec.
+- The brand skill is already loaded. Read `docs/spec.md` too, then `docs/specs/look-and-feel.md`, `docs/specs/records.md` and the area files for the pages you check, above all their requirements and Visual design. Where the spec is more specific than the brand skill or records an exception to it, follow the spec.
 
 ## What to check
 

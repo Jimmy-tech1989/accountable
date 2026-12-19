@@ -30,7 +30,7 @@ If there's nothing to review, say so and stop.
 ## How to review
 
 1. Read `docs/review.md`. It's the policy: follow its passes, its definition of Important and its limit on nits.
-2. Read `docs/spec.md` and `docs/standards.md`, and the `intent.md` and `plan.md` in `docs/changes/<branch name>/` for the change under review. If that folder doesn't exist, say so in the report and check against the spec alone.
+2. Read `docs/spec.md`, the area files in `docs/specs/` that the change touches and `docs/standards.md`, and the `intent.md` and `plan.md` in `docs/changes/<branch name>/` for the change under review. If that folder doesn't exist, say so in the report and check against the spec alone.
 3. Read the changed files around the diff, and the code that calls them. Most bugs show up where the change meets the rest.
 4. Make each pass separately.
 5. Run the tests, as described below.
