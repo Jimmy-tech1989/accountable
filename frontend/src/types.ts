@@ -78,3 +78,8 @@ export type DealDetail = Deal & { timeline: Activity[] };
 
 /** The signed-in person, from GET /me. */
 export type Me = { name: string; initials: string; email: string };
+
+/** What the top bar's search finds. Organizations have only a name, and only deals have a stage. */
+export type SearchResult = { id: number; name: string; organization_name?: string | null; stage?: Stage };
+export type SearchGroup = { found: number; results: SearchResult[] };
+export type SearchResults = Record<"organizations" | "contacts" | "deals", SearchGroup>;

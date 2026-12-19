@@ -3,11 +3,11 @@ This project will use the following high level technical stack:
 1. Node.js 26, the current LTS (24 or later works) / TypeScript for the frontend, using React and Vite, in `frontend/`
 2. Python 3.12 for the backend using uv, with FastAPI, in `backend/`, with `pyproject.toml` and `uv.lock` at the repo root
 
-The frontend gets its data from the backend's JSON API. The backend keeps the data in a local SQLite database file, using SQLAlchemy Core with no raw SQL, and fills it with the sample data when the database is new.
+The frontend gets its data from the backend's JSON API. The backend keeps the data in Postgres on Supabase, or in a SQLite file for the tests, using SQLAlchemy Core with no raw SQL and Alembic for migrations, and fills it with the sample data when the database is new.
 
 Prefer popular, well-supported libraries to custom code, such as for the data tables, the charts and the drag-and-drop pipeline. Don't hand-roll what a mature library does well.
 
-For now it runs locally. Later, Supabase will provide sign-in and the database, and the app will be deployed to Render.
+Supabase provides sign-in and the database. The app runs locally, and is set up to be deployed to Render (`render.yaml`).
 
 Commands are npm scripts in a `package.json` at the repo root, with `frontend/` as an npm workspace, so they work the same on Mac, Linux and Windows:
 
@@ -16,7 +16,7 @@ Commands are npm scripts in a `package.json` at the repo root, with `frontend/` 
 - `npm run check` runs the formatters, linters, type checkers, gitleaks and `npm test`. `npm run check:quick` leaves out the end-to-end tests
 - `npm run format` fixes the formatting
 
-The checks use Prettier, ESLint, ruff, ty and gitleaks, which is installed separately. The root has TypeScript 6 because typescript-eslint doesn't support 7 yet; the frontend is type-checked with its own TypeScript 7.
+The checks use Prettier, ESLint, ruff, ty and gitleaks, which is installed separately. gitleaks allows the publishable key in the built frontend, because it's public. The root has TypeScript 6 because typescript-eslint doesn't support 7 yet; the frontend is type-checked with its own TypeScript 7.
 - `npm run seed` resets the database to the sample data
 
 `docs/STATUS.md` says how to run the app. `README.md` is the course's own guide, so leave it as it is.

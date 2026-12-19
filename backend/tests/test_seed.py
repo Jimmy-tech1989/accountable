@@ -106,11 +106,25 @@ def test_records_are_spread_across_the_teammates(engine):
             ]
             assert len(by_person) == 3
             assert min(by_person) >= len(rows) // 5, table.name
-            assert all(
-                (row.updated_by, row.updated_at, row.version) == (row.created_by, row.created_at, 1) for row in rows
-            )
-            assert max(row.created_at for row in rows) <= NOW
+            assert all(row.updated_by == row.created_by for row in rows)
+            assert max(row.updated_at for row in rows) <= NOW
     assert all(email.endswith("@example.com") for email in emails)
+
+
+def test_only_deals_that_moved_count_as_changed(engine):
+    """R57: a deal was last changed by its latest stage change."""
+    seed(engine, now=NOW)
+    with engine.connect() as conn:
+        moves: dict[int, list[datetime]] = {}
+        for entry in conn.execute(select(activities).where(activities.c.type == "stage_change")):
+            moves.setdefault(entry.deal_id, []).append(entry.occurred_at)
+        for deal in conn.execute(select(deals)):
+            its_moves = moves.get(deal.id, [])
+            assert deal.updated_at == max(its_moves, default=deal.created_at), deal.name
+            assert deal.version == 1 + len(its_moves), deal.name
+        for table in (organizations, contacts, activities):
+            rows = conn.execute(select(table)).all()
+            assert all((row.updated_at, row.version) == (row.created_at, 1) for row in rows), table.name
 
 
 def test_today_is_by_the_clock_of_the_computer_running_it(engine):

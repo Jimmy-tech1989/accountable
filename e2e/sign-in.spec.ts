@@ -1,13 +1,7 @@
 import type { Page } from "@playwright/test";
-import { ED, MAYA, PASSWORD, apiGet, endSessions, expect, reseed, test, type Person } from "./helpers";
+import { ED, MAYA, PASSWORD, apiGet, chooseInUserMenu, endSessions, expect, reseed, signIn, test } from "./helpers";
 
 test.beforeAll(reseed);
-
-async function signIn(page: Page, person: Person, password = PASSWORD) {
-  await page.getByLabel("Email").fill(person.email);
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Sign in" }).click();
-}
 
 const signInButton = (page: Page) => page.getByRole("button", { name: "Sign in" });
 
@@ -105,11 +99,7 @@ test("signing out in one tab and in as someone else starts with nothing loaded i
   const secondTab = await context.newPage();
   await secondTab.goto("/deals");
   await expect(secondTab.locator("tbody tr").first()).toBeVisible();
-  // The app's own function, as no button calls it yet
-  await secondTab.evaluate(
-    async (module) => ((await import(module)) as { signOut(): Promise<void> }).signOut(),
-    "/src/auth.ts",
-  );
+  await chooseInUserMenu(secondTab, "Sign out");
   await expect(signInButton(secondTab)).toBeVisible();
   await expect(signInButton(page)).toBeVisible();
   await expect(rows).toHaveCount(0);

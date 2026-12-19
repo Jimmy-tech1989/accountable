@@ -29,7 +29,7 @@ Run `npm run check` before you say a piece of work is done. It runs all of these
 - Prettier and ESLint (frontend and end-to-end tests), `ruff format` and `ruff check` (backend)
 - Cyclomatic complexity of at most 15 per function
 - `tsc` (frontend) and `ty` (backend)
-- gitleaks, on git's history and on the folder. Only the git-ignored `.env` is allowed
+- gitleaks, on git's history and on the folder. Only the git-ignored `.env` and the public publishable key in `frontend/dist` are allowed
 - `npm test`: pytest (backend), Vitest (frontend), then Playwright (end-to-end, starts the app itself on its own ports and database). The backend and frontend unit tests each need at least 80% coverage
 
 `npm run check:quick` leaves out the end-to-end tests, for use while you work. `npm run format` fixes the formatting.

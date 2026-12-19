@@ -5,10 +5,12 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Accountable</title>
-    <!-- Sets the saved mode before the first paint (R51). The key is also in src/lib/mode.ts. -->
+    <!-- Sets the chosen mode before the first paint (R51). The key is also in src/lib/mode.ts. -->
     <script>
       try {
-        if (localStorage.getItem("accountable-mode") === "dark") document.documentElement.dataset.mode = "dark";
+        const choice = localStorage.getItem("accountable-mode");
+        const deviceIsDark = matchMedia("(prefers-color-scheme: dark)").matches;
+        if (choice === "dark" || (choice === "system" && deviceIsDark)) document.documentElement.dataset.mode = "dark";
       } catch {
         // The browser blocks storage, so the page opens in light mode.
       }

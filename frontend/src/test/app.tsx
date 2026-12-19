@@ -8,6 +8,9 @@ import App from "../App";
 type Answer = { status: number; body?: unknown };
 type SentRequest = { method: string; path: string; body: unknown };
 
+/** The top bar asks for this on every page. A test can give its own answer. */
+const ED = { name: "Ed Donner", initials: "ED", email: "ed.donner@example.com" };
+
 export const fails = (status: number, detail?: unknown): Answer => ({ status, body: { detail } });
 
 /**
@@ -24,7 +27,8 @@ export function stubApi(routes: Record<string, unknown>): SentRequest[] {
       const method = init.method ?? "GET";
       if (method !== "GET") sent.push({ method, path, body: init.body ? JSON.parse(String(init.body)) : undefined });
 
-      const route = routes[`${method} ${path}`];
+      const answers: Record<string, unknown> = { "GET /me": ED, ...routes };
+      const route = answers[`${method} ${path}`];
       if (route === undefined) throw new Error(`No answer for ${method} ${path}`);
       const { status, body } = isAnswer(route) ? route : { status: 200, body: route };
       return new Response(status === 204 ? null : JSON.stringify(body), { status });

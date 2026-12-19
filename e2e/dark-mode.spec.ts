@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { apiGet, dialog, expect, reseed, test } from "./helpers";
+import { apiGet, chooseInUserMenu, dialog, expect, reseed, searchBox, test, userMenuButton } from "./helpers";
 
 test.beforeAll(reseed);
 
@@ -12,13 +12,10 @@ const SEA_MIST = "rgb(205, 216, 219)";
 const SECTIONS = ["/", "/pipeline", "/deals", "/contacts", "/organizations"];
 const RECORDS = ["deals", "contacts", "organizations"];
 
-const toDark = (page: Page) => page.getByRole("button", { name: "Switch to dark mode" });
-const toLight = (page: Page) => page.getByRole("button", { name: "Switch to light mode" });
-
 async function openInDarkMode(page: Page, path: string) {
   await page.goto(path);
-  await toDark(page).click();
-  await expect(toLight(page)).toBeVisible();
+  await chooseInUserMenu(page, "Dark");
+  await expect(page.locator("body")).toHaveCSS("background-color", PAGE_DARK);
 }
 
 async function recordPaths(page: Page): Promise<string[]> {
@@ -36,33 +33,54 @@ test("light is the default, and the choice is remembered after a reload (R50, R5
   const body = page.locator("body");
   await expect(body).toHaveCSS("background-color", PAGE_LIGHT);
 
-  await toDark(page).click();
-  await expect(body).toHaveCSS("background-color", PAGE_DARK);
-  await page.reload();
-  await expect(toLight(page)).toBeVisible();
-  await expect(body).toHaveCSS("background-color", PAGE_DARK);
-
-  await toLight(page).click();
-  await expect(body).toHaveCSS("background-color", PAGE_LIGHT);
-  await page.reload();
-  await expect(toDark(page)).toBeVisible();
-  await expect(body).toHaveCSS("background-color", PAGE_LIGHT);
+  for (const [choice, color] of [
+    ["Dark", PAGE_DARK],
+    ["Light", PAGE_LIGHT],
+  ]) {
+    await chooseInUserMenu(page, choice);
+    await expect(body).toHaveCSS("background-color", color);
+    await page.reload();
+    await expect(userMenuButton(page)).toBeVisible();
+    await expect(body).toHaveCSS("background-color", color);
+  }
 });
 
-test("the toggle is on every page (R50)", async ({ page, allow }) => {
+test("System follows the device while the app is open, and after a reload (R50)", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/");
+  await chooseInUserMenu(page, "System");
+  const body = page.locator("body");
+  await expect(body).toHaveCSS("background-color", PAGE_DARK);
+  await page.emulateMedia({ colorScheme: "light" });
+  await expect(body).toHaveCSS("background-color", PAGE_LIGHT);
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.reload();
+  await expect(body).toHaveCSS("background-color", PAGE_DARK);
+});
+
+test("the sign-in screen keeps the mode after signing out (R51, R52)", async ({ page }) => {
+  await openInDarkMode(page, "/");
+  await chooseInUserMenu(page, "Sign out");
+  await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
+  await expect(page.locator("body")).toHaveCSS("background-color", PAGE_DARK);
+  expect(await lowContrastText(page)).toEqual([]);
+});
+
+test("the search box and the user menu are on every page (R59, R60)", async ({ page, allow }) => {
   allow.push(/status of 404/, /HTTP 404/);
   for (const path of [...SECTIONS, ...(await recordPaths(page)), "/deals/999999", "/nowhere"]) {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 }), path).toBeVisible();
-    await expect(toDark(page), path).toBeInViewport({ ratio: 1 });
+    await expect(searchBox(page), path).toBeInViewport({ ratio: 1 });
+    await expect(userMenuButton(page), path).toBeInViewport({ ratio: 1 });
   }
 });
 
-test("on a short window the toggle can still be reached (R50)", async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 420 });
+test("on a short window everything in the user menu can still be reached (R59)", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 280 });
   await page.goto("/deals");
-  await toDark(page).click();
-  await expect(toLight(page)).toBeInViewport({ ratio: 1 });
+  await chooseInUserMenu(page, "Sign out");
+  await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
 });
 
 test("switching keeps what's typed in a search box (R50)", async ({ page }) => {
@@ -72,8 +90,8 @@ test("switching keeps what's typed in a search box (R50)", async ({ page }) => {
   const rows = page.locator("tbody tr");
   await expect(rows.first()).toContainText(/kiosk/i);
   const found = await rows.count();
-  await toDark(page).click();
-  await expect(toLight(page)).toBeVisible();
+  await chooseInUserMenu(page, "Dark");
+  await expect(page.locator("body")).toHaveCSS("background-color", PAGE_DARK);
   await expect(search).toHaveValue("kiosk");
   await expect(rows).toHaveCount(found);
 });
@@ -93,7 +111,7 @@ test("a reload in dark mode is dark before the app's JavaScript runs (R51)", asy
   await expect(page.locator("#root")).toBeEmpty();
 
   release();
-  await expect(toLight(page)).toBeVisible();
+  await expect(userMenuButton(page)).toBeVisible();
 });
 
 test("dialogs, form fields, tooltips and messages are dark too (R52)", async ({ page }) => {
@@ -211,7 +229,7 @@ test("small text has at least 4.5:1 contrast in dark mode (R53)", async ({ page 
   await openInDarkMode(page, "/");
   for (const path of [...SECTIONS, ...(await recordPaths(page))]) {
     await page.goto(path);
-    await expect(toLight(page)).toBeVisible();
+    await expect(userMenuButton(page)).toBeVisible();
     await page.waitForLoadState("networkidle");
     expect(await lowContrastText(page), path).toEqual([]);
   }
@@ -221,4 +239,20 @@ test("small text has at least 4.5:1 contrast in dark mode (R53)", async ({ page 
   await dialog(page).getByRole("button", { name: "Save" }).click();
   await expect(dialog(page).getByText("Name is required")).toBeVisible();
   expect(await lowContrastText(page), "a form with errors").toEqual([]);
+  await page.keyboard.press("Escape");
+
+  await userMenuButton(page).click();
+  await expect(page.getByRole("menu")).toHaveCSS("background-color", MIDNIGHT);
+  expect(await lowContrastText(page), "the user menu").toEqual([]);
+  await page.keyboard.press("Escape");
+
+  await searchBox(page).fill("er");
+  // A contact, because it has its organization beside it, and the first one is highlighted.
+  const contact = page
+    .getByRole("group", { name: /Contacts/ })
+    .getByRole("option")
+    .first();
+  await contact.hover();
+  await expect(contact).toHaveAttribute("aria-selected", "true");
+  expect(await lowContrastText(page), "the search results").toEqual([]);
 });

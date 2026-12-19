@@ -9,7 +9,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from sqlalchemy import Connection, Engine, inspect
 
-from app import people
+from app import people, search
 from app.crm import activities, contacts, dashboard, deals, organizations
 from app.crm.schemas import FIELD_LABELS
 from app.db import get_engine, metadata, migrate, migrate_from_nothing, time_zone, writing
@@ -84,7 +84,7 @@ async def require_sign_in(request: Request, call_next):
 
 # Every route in here also needs the browser's time zone (R65).
 api = APIRouter(prefix="/api", dependencies=[Depends(time_zone)])
-for part in (people, organizations, contacts, deals, activities, dashboard):
+for part in (people, organizations, contacts, deals, activities, dashboard, search):
     api.include_router(part.router)
 app.include_router(api)
 

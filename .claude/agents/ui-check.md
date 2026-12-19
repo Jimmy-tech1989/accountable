@@ -22,14 +22,15 @@ You check how Accountable looks and works in the browser, and report what you fi
 
 ## Before you start
 
-- The app is at http://localhost:5173 unless you're given another address. If it doesn't open, report that and stop: you can't start it yourself.
+- The app is at http://localhost:5174 unless you're given another address: `npm run dev:stand-in` runs it there with sample data and a stand-in for signing in. If it doesn't open, report that and stop: you can't start it yourself.
+- Sign in there as `ed.donner@example.com` with the password `only for tests`. It only exists in the stand-in, so never type it at another address.
 - The brand skill is already loaded. Read `docs/spec.md` too, then `docs/specs/look-and-feel.md`, `docs/specs/records.md` and the area files for the pages you check, above all their requirements and Visual design. Where the spec is more specific than the brand skill or records an exception to it, follow the spec.
 
 ## What to check
 
-Check the pages you're asked to. If that isn't said, check all of them: the dashboard (`/`), `/pipeline`, `/deals`, `/contacts`, `/organizations`, and one record page of each kind, opened from its table. If the spec lists pages that aren't here, check those as well.
+Check the pages you're asked to. If that isn't said, check all of them: the sign-in screen, the dashboard (`/`), `/pipeline`, `/deals`, `/contacts`, `/organizations`, and one record page of each kind, opened from its table. If the spec lists pages that aren't here, check those as well.
 
-Use a window 1440 wide and 900 high. Check each page in light and dark mode, unless you're asked for one, using the toggle at the bottom of the left bar.
+Use a window 1440 wide and 900 high. Check each page in light and dark mode, unless you're asked for one, using Theme in the user menu, the round button at the top right. Check the search results and the user menu open too, and sign out to see the sign-in screen in the other mode.
 
 For each page:
 

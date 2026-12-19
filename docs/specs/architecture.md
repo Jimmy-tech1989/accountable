@@ -94,6 +94,7 @@ The backend works out the dashboard's figures and the `late` and `overdue` flags
 - dnd-kit for the pipeline, including keyboard dragging
 - Recharts for the line, bar and funnel charts. The open-pipeline bars are plain HTML and CSS
 - React Hook Form with Zod for the forms and their checks
+- cmdk for the list of search results, with its arrow keys and groups
 - Radix UI for dialogs, the user menu and the Done checkbox, so focus and keyboard work properly. Dropdowns are the browser's own
 - sonner for the short messages after a save
 - `@fontsource` packages for the fonts, and lucide-react for icons

@@ -15,6 +15,8 @@ type Props = {
   /** A refused save (R67). Its two choices take the place of Save. */
   conflict?: ConflictChoice | null;
   saveLabel?: string;
+  /** Where the focus goes after closing, when the dialog was opened from a menu that is gone by then. */
+  returnFocus?: () => void;
   children: ReactNode;
 };
 
@@ -28,6 +30,7 @@ export function FormDialog({
   formError,
   conflict,
   saveLabel = "Save",
+  returnFocus,
   children,
 }: Props) {
   function loadTheirs() {
@@ -46,6 +49,7 @@ export function FormDialog({
             event.preventDefault();
             focusFirstField();
           }}
+          onCloseAutoFocus={returnFocus}
         >
           <div className={styles.head}>
             <Dialog.Title className={styles.title}>{title}</Dialog.Title>

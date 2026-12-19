@@ -303,6 +303,13 @@ def _fill_deals(
         last_day = min(close, on) if stage in ("won", "lost") else on - timedelta(days=rng.randint(1, 20))
         step = rng.randint(6, 12)
         first_day = last_day - timedelta(days=step * (len(path) - 1))
+        history = added(_teammate(i), _at(first_day, 9, 0, now.tzinfo))
+        for move, (old, new) in enumerate(pairwise(path)):
+            day = first_day + timedelta(days=step * (move + 1))
+            moment = min(_at(day, 9 + (move * 2) % 8, rng.choice([4, 18, 32, 42, 55]), now.tzinfo), now)
+            moves.append((i, f"Moved from {old.capitalize()} to {new.capitalize()}", moment))
+            # Each move is a change to the deal (R57).
+            history.update(updated_at=moment, version=move + 2)
         deal_rows.append(
             {
                 "name": name,
@@ -313,14 +320,11 @@ def _fill_deals(
                 "probability": USUAL_PROBABILITY[stage],
                 "close_date": close,
                 "position": positions[stage],
-                **added(_teammate(i), _at(first_day, 9, 0, now.tzinfo)),
+                "version": 1,
+                **history,
             }
         )
         positions[stage] += 1
-        for move, (old, new) in enumerate(pairwise(path)):
-            day = first_day + timedelta(days=step * (move + 1))
-            moment = min(_at(day, 9 + (move * 2) % 8, rng.choice([4, 18, 32, 42, 55]), now.tzinfo), now)
-            moves.append((i, f"Moved from {old.capitalize()} to {new.capitalize()}", moment))
 
     deal_ids = _insert_all(conn, deals, deal_rows)
     entries = [

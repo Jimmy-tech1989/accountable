@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
 import { CircleDollarSign, LayoutDashboard, Users } from "lucide-react";
 import { NavLink, Outlet } from "react-router";
-import { ModeToggle } from "./ModeToggle";
 import { OrgsIcon, PipelineIcon } from "./RailIcons";
 import styles from "./Layout.module.css";
+import { TopBar } from "./TopBar";
 
 const SECTIONS = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard, end: true },
@@ -13,7 +13,7 @@ const SECTIONS = [
   { to: "/organizations", label: "Orgs", icon: OrgsIcon, end: false },
 ];
 
-/** The icon rail and the page area every section shares. */
+/** The icon rail, the top bar and the page area every section shares. */
 export function Layout() {
   return (
     <div className={styles.app}>
@@ -32,11 +32,13 @@ export function Layout() {
             {label}
           </NavLink>
         ))}
-        <ModeToggle />
       </nav>
-      <main className={styles.main}>
-        <Outlet />
-      </main>
+      <div className={styles.main}>
+        <TopBar />
+        <main>
+          <Outlet />
+        </main>
+      </div>
     </div>
   );
 }

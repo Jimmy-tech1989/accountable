@@ -6,3 +6,15 @@ useDefault = true
 [[allowlists]]
 description = "The git-ignored .env"
 paths = ['''^\.env$''']
+
+# The built frontend holds the publishable key, which is public (concern 17 in docs/specs/accounts.md).
+# Both must match, so any other key in the build still fails. It's on the rule because a path in
+# the general allowlist above skips the whole file, whatever the condition says.
+[[rules]]
+id = "generic-api-key"
+[[rules.allowlists]]
+description = "The publishable key in the built frontend"
+condition = "AND"
+regexTarget = "secret"
+regexes = ['''^sb_publishable_[A-Za-z0-9_-]+$''']
+paths = ['''^frontend/dist/''']

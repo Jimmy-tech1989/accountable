@@ -187,3 +187,22 @@ export async function drag(
 export function dialog(page: Page) {
   return page.getByRole("dialog");
 }
+
+/** Fill in the sign-in screen. */
+export async function signIn(page: Page, person: Person, password = PASSWORD) {
+  await page.getByLabel("Email").fill(person.email);
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Sign in" }).click();
+}
+
+export const userMenuButton = (page: Page) => page.getByRole("button", { name: "User menu" });
+
+/** Choose something in the user menu, such as "Dark" or "Sign out". */
+export async function chooseInUserMenu(page: Page, choice: string) {
+  await userMenuButton(page).click();
+  await page.getByRole("menu").getByText(choice, { exact: true }).click();
+  await expect(page.getByRole("menu")).toHaveCount(0);
+}
+
+export const searchBox = (page: Page) =>
+  page.getByRole("combobox", { name: "Search organizations, contacts and deals" });

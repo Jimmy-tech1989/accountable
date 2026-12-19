@@ -1,6 +1,6 @@
 # Status
 
-The MVP is built. Dark mode is built on the `dark-mode` branch and reviewed, with the findings fixed. The Linux and Windows check is also left (see Next).
+The MVP and dark mode are built. Sign-in, search and the user menu are built on the `multi-user` branch, but not yet reviewed, run against Supabase or deployed. The Linux and Windows check is also left (see Next).
 
 ## How to run it
 
@@ -10,13 +10,15 @@ You need Node.js 24 or later, uv and, for the end-to-end tests, Google Chrome. `
 | --- | --- |
 | `npm install` | Once, after cloning. It also sets up the pre-commit hook. uv installs Python and the backend's packages by itself on first run |
 | `npm run dev` | Starts the backend (port 8000) and the frontend. Open http://localhost:5173 |
-| `npm run seed` | Deletes all data and loads fresh sample data. Works with the app stopped; if it's running, refresh the browser after |
+| `npm run dev:stand-in` | Starts the app at http://localhost:5174 with fresh sample data and a stand-in for signing in, so it needs no Supabase. `ui-check` uses it. The people and their password are at the top of `e2e/supabase-stand-in.ts` |
+| `npm run build`, then `npm start` | Runs the built app at http://localhost:8000, the way Render does. Without a build there are no pages, only `Not Found`. Build again and restart after a frontend change |
+| `npm run seed` | Deletes all data and loads fresh sample data. It asks first, unless the database is a local SQLite file. Works with the app stopped; if it's running, refresh the browser after |
 | `npm test` | Runs pytest, then Vitest, then Playwright. All three run even if one fails, and it fails if any test fails or unit test coverage is under 80%. Needs nothing running |
 | `npm run check` | Formatting, lint, types, gitleaks and `npm test` |
 | `npm run check:quick` | The same without the end-to-end tests |
 | `npm run format` | Fixes the formatting |
 
-The data lives in `data/accountable.db`, which git ignores. On first start, when the file doesn't exist, the backend creates it with the sample data. The tests use `data/e2e.db` and ports 8100 and 5273, so they never touch your data and can run beside `npm run dev`.
+`npm run dev` and `npm run seed` need the settings described in `docs/specs/running.md`, and the data lives in the database they name, normally Postgres on Supabase. On first start, an empty database gets the tables and the sample data. The tests use `data/e2e.db` and ports 8100 and 5273, so they never touch your data and can run beside `npm run dev`.
 
 ## Done
 
@@ -40,8 +42,10 @@ The data lives in `data/accountable.db`, which git ignores. On first start, when
 - Improving the harness (2026-12-18): `docs/IMPROVE.md` has the steps to follow at Deploy, after the review fixes and before the merge. `AGENTS.md` points to it.
 - Subagents (2026-12-19): two Claude Code subagents in `.claude/agents/`, both on Sonnet. `reviewer` reviews a branch or commit with `docs/review.md`; a hook, `.claude/hooks/read-only-commands.mjs`, lets it run only the tests and commands that read. `ui-check` checks the running app in the browser against the brand skill and `docs/spec.md`, and another hook, `.claude/hooks/browser-files.mjs`, keeps its screenshots in `.playwright-mcp/`. If either hook fails to run, the command is blocked (`onFailure: block`, which needs Claude Code 2.1.295 or later).
 - Spec split by area (2026-12-19): `docs/spec.md` is now a short summary with an index, and the detail is in `docs/specs/`, one file for each area. Only where it lives changed, and the requirement and concern numbers are the same. `AGENTS.md`, `docs/review.md` and the two subagents point to the area files. No code changed.
-- Spec for sign-in, search and a user menu (2026-12-19, `docs/changes/multi-user/intent.md`): `docs/spec.md` and the area files describe the product with this change, with two new files, `accounts.md` and `search.md`. None of it is built yet, so until the branch is finished the spec is ahead of the code.
-- Dark mode (2026-12-18, `docs/changes/dark-mode/plan.md`): a toggle at the bottom of the left bar, remembered in the browser and applied before the first paint. The dark colors are one block of tokens in `frontend/src/styles.css`; `frontend/src/lib/mode.ts` switches. Light mode was compared with screenshots from before the change, in 26 states, and matches apart from the toggle. Two dark mode contrast problems found while measuring are fixed with tokens of their own: the grey hint text in search boxes and fields (`--placeholder`), and the amount on a nearly full pipeline bar, which gets a dark backing (`--bar-label`). Screenshots of the dashboard and pipeline in both modes are in `docs/changes/dark-mode/`.
+- Spec for sign-in, search and a user menu (2026-12-19, `docs/changes/multi-user/intent.md`): `docs/spec.md` and the area files describe the product with this change, with two new files, `accounts.md` and `search.md`. It is built now (next entries).
+- Sign-in, shared records and the database (2026-12-19, `docs/changes/multi-user/plan.md`, phase 1): the sign-in screen, the token check on every `/api` route, who added and changed each record, refused saves when two people edit the same record, migrations, and a stand-in for Supabase Auth for the tests. The first run against a real Supabase project (phase 1, step 8) isn't recorded as done.
+- Search, the user menu and the theme (2026-12-19, phases 2 and 3): a top bar on every page with the search box (`SearchBox.tsx`, `backend/app/search.py`) and the user menu (`UserMenu.tsx`), with Light, Dark or System, Change password and Sign out. The menu replaces the dark mode button in the left bar. In the sample data, a deal that has changed stage now counts as changed on the day of its last move.
+- Dark mode (2026-12-18, `docs/changes/dark-mode/plan.md`): a toggle at the bottom of the left bar (since moved to the user menu), remembered in the browser and applied before the first paint. The dark colors are one block of tokens in `frontend/src/styles.css`; `frontend/src/lib/mode.ts` switches. Light mode was compared with screenshots from before the change, in 26 states, and matches apart from the toggle. Two dark mode contrast problems found while measuring are fixed with tokens of their own: the grey hint text in search boxes and fields (`--placeholder`), and the amount on a nearly full pipeline bar, which gets a dark backing (`--bar-label`). Screenshots of the dashboard and pipeline in both modes are in `docs/changes/dark-mode/`.
 
 ### Changes from the MVP's plan and original spec
 
@@ -110,12 +114,11 @@ Found by reviewing the `dark-mode` branch against `main` with `docs/review.md`. 
 ## Known limits
 
 - Sample data is written relative to the day it was seeded (concern 9). Weeks later, follow-ups that were coming up become overdue and the charts drift. `npm run seed` brings it back.
-- "Today" is the computer's local date, and times are stored without a time zone (concern 10). This needs revisiting for Render and Supabase.
-- No migrations (concern 12): changing a table means `npm run seed`, which wipes the data.
 - The stage colors come from the brand, and the dataviz palette check flags Marigold and Coral as close for normal vision, and the bright colors as low contrast on white. Every stage mark carries its stage name as a label, so stage never depends on color alone.
 - `npm run seed` while the app is running works, but the open page shows old data until it's refreshed.
 
 ## Next
 
+- Finish `docs/changes/multi-user/plan.md`: the run against Supabase with the checks by hand, then the review, the merge and the deploy to Render.
 - Check `npm install`, `npm run dev` and `npm run seed` on Linux and Windows. This was only run on a Mac.
 - Use it by hand as a salesperson for a while, the way success criterion 8 in the MVP's intent asks; the automated tests and a check by eye are done, a longer session by a person isn't.
